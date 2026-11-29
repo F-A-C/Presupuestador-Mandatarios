@@ -2048,3 +2048,15 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
         });
       }
     };
+
+
+    // Cerrar el modal abierto con Escape.
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      const open = ['quick-view-modal', 'doc-export-modal', 'config-modal', 'install-modal']
+        .map(id => document.getElementById(id))
+        .find(el => el && !el.classList.contains('hidden'));
+      if (!open) return;
+      open.classList.add('hidden');
+      open.classList.remove('flex');
+    });

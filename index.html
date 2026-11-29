@@ -64,7 +64,7 @@
             <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500"></i>
             <input id="login-password" type="password" placeholder="Contraseña" autocomplete="current-password" required
               class="w-full rounded-xl border border-slate-700 bg-slate-800 py-3 pl-10 pr-11 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20">
-            <button type="button" onclick="toggleLoginPassword()" title="Mostrar u ocultar contraseña"
+            <button aria-label="Mostrar u ocultar contraseña" type="button" onclick="toggleLoginPassword()" title="Mostrar u ocultar contraseña"
               class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white">
               <i id="login-password-icon" class="fa-solid fa-eye"></i>
             </button>
@@ -110,7 +110,7 @@
           <span class="hidden sm:inline">Presupuesto</span>
           <span class="sm:hidden">Nuevo</span>
         </button>
-        <button onclick="createNewBudgetDraft()" title="Iniciar presupuesto nuevo en blanco" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-white/10 text-slate-200 hover:text-white hover:bg-white/15 border border-slate-700 transition flex items-center gap-1.5">
+        <button aria-label="Iniciar presupuesto nuevo en blanco" onclick="createNewBudgetDraft()" title="Iniciar presupuesto nuevo en blanco" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-white/10 text-slate-200 hover:text-white hover:bg-white/15 border border-slate-700 transition flex items-center gap-1.5">
           <i class="fa-solid fa-plus-circle"></i>
           <span class="hidden lg:inline">Nuevo en blanco</span>
         </button>
@@ -119,14 +119,14 @@
           <span class="hidden sm:inline">Historial Guardado</span>
           <span id="budget-count-badge" class="text-xs px-1.5 py-0.2 bg-emerald-600 text-white rounded-full font-bold">0</span>
         </button>
-        <button onclick="openInstallModal()" title="Instalar App en el Celular" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 border border-amber-500/40 transition flex items-center gap-1.5">
+        <button aria-label="Instalar App en el Celular" onclick="openInstallModal()" title="Instalar App en el Celular" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 border border-amber-500/40 transition flex items-center gap-1.5">
           <i class="fa-solid fa-mobile-screen-button text-sm"></i>
           <span class="hidden md:inline">App</span>
         </button>
-        <button onclick="openConfigModal()" title="Configuración de Mandatario y Tasas" class="p-1.5 sm:p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+        <button aria-label="Configuración de Mandatario y Tasas" onclick="openConfigModal()" title="Configuración de Mandatario y Tasas" class="p-1.5 sm:p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
           <i class="fa-solid fa-gear text-base sm:text-lg"></i>
         </button>
-        <button onclick="logoutSession()" title="Cerrar sesión" class="p-1.5 sm:p-2 rounded-lg text-slate-400 hover:text-red-300 hover:bg-slate-800 transition">
+        <button aria-label="Cerrar sesión" onclick="logoutSession()" title="Cerrar sesión" class="p-1.5 sm:p-2 rounded-lg text-slate-400 hover:text-red-300 hover:bg-slate-800 transition">
           <i class="fa-solid fa-right-from-bracket text-base sm:text-lg"></i>
         </button>
       </div>
@@ -213,21 +213,21 @@
             </div>
             <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Nombre y Apellido *</label>
+                <label for="client-name" class="block text-xs font-semibold text-slate-600 mb-1">Nombre y Apellido *</label>
                 <div class="relative">
                   <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i class="fa-solid fa-user text-sm"></i></span>
                   <input type="text" id="client-name" placeholder="Ej: Juan Ramón Ramírez" value="Juan Carlos Gómez" class="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition" oninput="triggerFormUpdate()">
                 </div>
               </div>
               <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">DNI / CUIT / CUIL *</label>
+                <label for="client-dni" class="block text-xs font-semibold text-slate-600 mb-1">DNI / CUIT / CUIL *</label>
                 <div class="relative">
                   <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i class="fa-solid fa-id-card text-sm"></i></span>
-                  <input type="text" id="client-dni" placeholder="Ej: 20-33456789-2" value="20-35489123-9" class="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition" oninput="triggerFormUpdate()">
+                  <input type="text" id="client-dni" inputmode="numeric" autocomplete="off" placeholder="Ej: 20-33456789-2" value="20-35489123-9" class="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition" oninput="triggerFormUpdate()">
                 </div>
               </div>
               <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">WhatsApp / Teléfono *</label>
+                <label for="client-phone" class="block text-xs font-semibold text-slate-600 mb-1">WhatsApp / Teléfono *</label>
                 <div class="relative">
                   <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-emerald-500 font-bold"><i class="fa-brands fa-whatsapp"></i></span>
                   <input type="tel" id="client-phone" placeholder="Ej: 3794123456" value="3794889900" class="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition" oninput="triggerFormUpdate()">
@@ -235,10 +235,10 @@
                 <p class="text-[10px] text-slate-400 mt-1">Con código de área de Corrientes sin 0 ni 15.</p>
               </div>
               <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Correo Electrónico</label>
+                <label for="client-email" class="block text-xs font-semibold text-slate-600 mb-1">Correo Electrónico</label>
                 <div class="relative">
                   <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i class="fa-solid fa-envelope text-sm"></i></span>
-                  <input type="email" id="client-email" placeholder="cliente@correo.com" value="juancarlos.gomez@gmail.com" class="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition" oninput="triggerFormUpdate()">
+                  <input type="email" id="client-email" autocomplete="off" placeholder="cliente@correo.com" value="juancarlos.gomez@gmail.com" class="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition" oninput="triggerFormUpdate()">
                 </div>
               </div>
               <div>
@@ -298,7 +298,7 @@
             <div class="p-5 space-y-4">
               <!-- Tipo de Trámite Selector -->
               <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Tipo de Trámite a Realizar *</label>
+                <label for="procedure-type" class="block text-xs font-semibold text-slate-600 mb-1">Tipo de Trámite a Realizar *</label>
                 <select id="procedure-type" class="w-full px-3 py-2.5 text-sm font-semibold rounded-lg border border-brand-300 bg-brand-50/40 text-brand-900 focus:ring-2 focus:ring-brand-500 outline-none transition" onchange="onProcedureChange()">
                   <option value="transferencia" selected>Transferencia Dominial (Compraventa)</option>
                   <option value="inscripcion_inicial">Inscripción Inicial (0 Km)</option>
@@ -312,13 +312,13 @@
 
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">Dominio / Patente *</label>
+                  <label for="vehicle-dominio" class="block text-xs font-semibold text-slate-600 mb-1">Dominio / Patente *</label>
                   <div class="relative">
                     <input type="text" id="vehicle-dominio" placeholder="AE 123 CD" value="AF 482 LK" class="uppercase font-mono font-bold tracking-wider text-center w-full py-2 px-3 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none" oninput="triggerFormUpdate()">
                   </div>
                 </div>
                 <div class="sm:col-span-2">
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">Marca, Modelo y Versión *</label>
+                  <label for="vehicle-model" class="block text-xs font-semibold text-slate-600 mb-1">Marca, Modelo y Versión *</label>
                   <input type="text" id="vehicle-model" placeholder="Ej: Toyota Hilux 2.8 4x4 DX" value="Volkswagen Gol Trend 1.6 MSI" class="w-full py-2 px-3 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none" oninput="triggerFormUpdate()">
                 </div>
               </div>
@@ -340,7 +340,7 @@
                   </select>
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">Origen del Rodado</label>
+                  <label for="vehicle-origin" class="block text-xs font-semibold text-slate-600 mb-1">Origen del Rodado</label>
                   <select id="vehicle-origin" class="w-full py-2 px-3 text-sm rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-brand-500 outline-none" onchange="onOriginChange()">
                     <option value="nacional" selected>Nacional (1.5% DNRPA)</option>
                     <option value="importado">Importado (2.0% DNRPA)</option>
@@ -348,10 +348,10 @@
                   </select>
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">Valuación Tabla DNRPA ($) *</label>
+                  <label for="vehicle-valuation" class="block text-xs font-semibold text-slate-600 mb-1">Valuación Tabla DNRPA ($) *</label>
                   <div class="relative">
                     <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 font-bold text-xs">$</span>
-                    <input type="number" id="vehicle-valuation" value="14200000" step="10000" class="w-full pl-7 pr-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none font-bold text-slate-900" oninput="triggerFormUpdate()">
+                    <input type="number" id="vehicle-valuation" inputmode="numeric" min="0" value="14200000" step="10000" class="w-full pl-7 pr-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none font-bold text-slate-900" oninput="triggerFormUpdate()">
                   </div>
                   <p class="text-[10px] text-slate-400 mt-0.5">Base para cálculo de arancel y sellos DGR.</p>
                   <a href="https://www.dnrpa.gov.ar/portal_dnrpa/valuaciones2.php" target="_blank" rel="noopener noreferrer" class="mt-2 inline-flex items-center gap-2 rounded-lg bg-brand-600 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500">
@@ -400,7 +400,7 @@
                 </h4>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">
+                    <label for="tax-dnrpa-rate" class="block text-xs font-semibold text-slate-600 mb-1">
                       Alícuota DNRPA (%)
                     </label>
                     <div class="flex items-center gap-2">
@@ -409,7 +409,7 @@
                     </div>
                   </div>
                   <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">
+                    <label for="tax-dgr-rate" class="block text-xs font-semibold text-slate-600 mb-1">
                       Sellos DGR Corrientes (%)
                     </label>
                     <div class="flex items-center gap-2">
@@ -421,17 +421,17 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-200">
                   <div>
-                    <label class="block text-[11px] font-medium text-slate-600 mb-1">Formularios / Aranceles Fijos ($)</label>
+                    <label for="cost-forms-fixed" class="block text-[11px] font-medium text-slate-600 mb-1">Formularios / Aranceles Fijos ($)</label>
                     <input type="number" id="cost-forms-fixed" value="38500" step="1000" class="w-full py-1.5 px-2 text-sm rounded border border-slate-300 text-slate-800 font-medium" oninput="triggerFormUpdate()">
                     <span class="text-[10px] text-slate-400">08, 02, Título digital, Cédulas</span>
                   </div>
                   <div>
-                    <label class="block text-[11px] font-medium text-slate-600 mb-1">Verificación F-12 / Grabado ($)</label>
+                    <label for="cost-f12-verif" class="block text-[11px] font-medium text-slate-600 mb-1">Verificación F-12 / Grabado ($)</label>
                     <input type="number" id="cost-f12-verif" value="26000" step="1000" class="w-full py-1.5 px-2 text-sm rounded border border-slate-300 text-slate-800 font-medium" oninput="triggerFormUpdate()">
                     <span class="text-[10px] text-slate-400">Policía Corrientes / Planta</span>
                   </div>
                   <div>
-                    <label class="block text-[11px] font-medium text-slate-600 mb-1">Baja/Alta Impositiva & ACOR ($)</label>
+                    <label for="cost-acor-tax" class="block text-[11px] font-medium text-slate-600 mb-1">Baja/Alta Impositiva & ACOR ($)</label>
                     <input type="number" id="cost-acor-tax" value="9500" step="500" class="w-full py-1.5 px-2 text-sm rounded border border-slate-300 text-slate-800 font-medium" oninput="triggerFormUpdate()">
                     <span class="text-[10px] text-slate-400">Libre deuda o radicación municipal</span>
                   </div>
@@ -448,14 +448,14 @@
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Honorario Base ($)</label>
+                    <label for="honorario-base" class="block text-xs font-semibold text-slate-600 mb-1">Honorario Base ($)</label>
                     <div class="relative">
                       <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 font-bold text-xs">$</span>
                       <input type="number" id="honorario-base" value="75000" step="5000" class="w-full pl-7 pr-3 py-1.5 text-sm rounded-lg border border-slate-300 font-bold text-slate-800 outline-none" oninput="triggerFormUpdate()">
                     </div>
                   </div>
                   <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Factor de Complejidad</label>
+                    <label for="honorario-complexity" class="block text-xs font-semibold text-slate-600 mb-1">Factor de Complejidad</label>
                     <select id="honorario-complexity" class="w-full py-1.5 px-3 text-sm rounded-lg border border-slate-300 bg-white outline-none" onchange="triggerFormUpdate()">
                       <option value="1.0" selected>Normal / Trámite Estándar (1.0x)</option>
                       <option value="1.25">Media: Prenda / Leasing / Observaciones (1.25x)</option>
@@ -676,14 +676,14 @@
       <!-- Filters & Search Bar -->
       <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Buscar por Cliente o Dominio</label>
+          <label for="search-query" class="block text-xs font-semibold text-slate-600 mb-1">Buscar por Cliente o Dominio</label>
           <div class="relative">
             <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i class="fa-solid fa-magnifying-glass text-xs"></i></span>
             <input type="text" id="search-query" placeholder="Ej: AF482LK o Juan..." class="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-300 outline-none focus:ring-1 focus:ring-brand-500" oninput="renderHistoryTable()">
           </div>
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Filtrar por Estado</label>
+          <label for="filter-status" class="block text-xs font-semibold text-slate-600 mb-1">Filtrar por Estado</label>
           <select id="filter-status" class="w-full py-1.5 px-2 text-xs rounded-lg border border-slate-300 bg-white outline-none" onchange="renderHistoryTable()">
             <option value="all" selected>Todos los estados</option>
             <option value="Pendiente">Pendiente de Aceptación</option>
@@ -693,7 +693,7 @@
           </select>
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Filtrar por Tipo de Trámite</label>
+          <label for="filter-procedure" class="block text-xs font-semibold text-slate-600 mb-1">Filtrar por Tipo de Trámite</label>
           <select id="filter-procedure" class="w-full py-1.5 px-2 text-xs rounded-lg border border-slate-300 bg-white outline-none" onchange="renderHistoryTable()">
             <option value="all" selected>Todos los trámites</option>
             <option value="transferencia">Transferencia Dominial</option>
@@ -704,11 +704,11 @@
           </select>
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Desde</label>
+          <label for="filter-date-from" class="block text-xs font-semibold text-slate-600 mb-1">Desde</label>
           <input type="date" id="filter-date-from" class="w-full py-1.5 px-2 text-xs rounded-lg border border-slate-300 outline-none" onchange="renderHistoryTable()">
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Hasta</label>
+          <label for="filter-date-to" class="block text-xs font-semibold text-slate-600 mb-1">Hasta</label>
           <input type="date" id="filter-date-to" class="w-full py-1.5 px-2 text-xs rounded-lg border border-slate-300 outline-none" onchange="renderHistoryTable()">
         </div>
       </div>
@@ -758,11 +758,11 @@
       <span id="mobile-bottom-total" class="text-base font-extrabold text-emerald-400 leading-tight">$0</span>
     </div>
     <div class="flex items-center gap-2 shrink-0">
-      <button onclick="openDocExportModal('pdf')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-brand-600 text-white flex items-center gap-1 active:scale-95 transition" title="Configurar e Imprimir o Guardar">
+      <button aria-label="Configurar e Imprimir o Guardar" onclick="openDocExportModal('pdf')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-brand-600 text-white flex items-center gap-1 active:scale-95 transition" title="Configurar e Imprimir o Guardar">
         <i class="fa-solid fa-file-pdf"></i>
         <span>PDF / Imp.</span>
       </button>
-      <button onclick="openInstallModal()" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1 active:scale-95 transition" title="Instalar en celular">
+      <button aria-label="Instalar en celular" onclick="openInstallModal()" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1 active:scale-95 transition" title="Instalar en celular">
         <i class="fa-solid fa-mobile-screen-button"></i>
       </button>
       <button onclick="sendViaWhatsApp()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5 shadow-md active:scale-95 transition">
@@ -773,7 +773,7 @@
   </aside>
 
   <!-- ==================== MODAL: VISTA RÁPIDA DE PRESUPUESTO GUARDADO ==================== -->
-  <div id="quick-view-modal" class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4">
+  <div id="quick-view-modal" role="dialog" aria-modal="true" class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
       <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between shrink-0">
         <div class="flex items-center gap-2.5">
@@ -806,7 +806,7 @@
   </div>
 
   <!-- ==================== MODAL: CONFIGURACIÓN Y SALIDA DEL DOCUMENTO ==================== -->
-  <div id="doc-export-modal" class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4">
+  <div id="doc-export-modal" role="dialog" aria-modal="true" class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4">
     <div class="bg-white rounded-2xl max-w-xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
       
       <!-- Modal Header -->
@@ -835,7 +835,7 @@
           </h4>
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block font-semibold text-slate-700 mb-1">Tamaño de Hoja</label>
+              <label for="cfg-doc-paper-size" class="block font-semibold text-slate-700 mb-1">Tamaño de Hoja</label>
               <select id="cfg-doc-paper-size" class="w-full py-1.5 px-2.5 text-xs rounded-lg border border-slate-300 bg-white font-medium outline-none" onchange="updateDocExportPreview()">
                 <option value="a4" selected>A4 (210 x 297 mm - Estándar)</option>
                 <option value="legal">Oficio / Legal (216 x 356 mm)</option>
@@ -843,7 +843,7 @@
               </select>
             </div>
             <div>
-              <label class="block font-semibold text-slate-700 mb-1">Orientación</label>
+              <label for="cfg-doc-orientation" class="block font-semibold text-slate-700 mb-1">Orientación</label>
               <select id="cfg-doc-orientation" class="w-full py-1.5 px-2.5 text-xs rounded-lg border border-slate-300 bg-white font-medium outline-none" onchange="updateDocExportPreview()">
                 <option value="portrait" selected>Vertical (Retrato - Recomendado)</option>
                 <option value="landscape">Horizontal (Apaisado)</option>
@@ -859,27 +859,27 @@
           </h4>
           
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-            <label class="flex items-center gap-2 p-2 bg-white rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-100 transition">
+            <label for="cfg-doc-show-header" class="flex items-center gap-2 p-2 bg-white rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-100 transition">
               <input type="checkbox" id="cfg-doc-show-header" checked class="rounded text-brand-600 focus:ring-brand-500" onchange="updateDocExportPreview()">
               <span class="font-medium text-slate-800">Membrete y Matrícula</span>
             </label>
 
-            <label class="flex items-center gap-2 p-2 bg-white rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-100 transition">
+            <label for="cfg-doc-show-breakdown" class="flex items-center gap-2 p-2 bg-white rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-100 transition">
               <input type="checkbox" id="cfg-doc-show-breakdown" checked class="rounded text-brand-600 focus:ring-brand-500" onchange="updateDocExportPreview()">
               <span class="font-medium text-slate-800">Desglose DNRPA y DGR</span>
             </label>
 
-            <label class="flex items-center gap-2 p-2 bg-white rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-100 transition">
+            <label for="cfg-doc-show-fees" class="flex items-center gap-2 p-2 bg-white rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-100 transition">
               <input type="checkbox" id="cfg-doc-show-fees" checked class="rounded text-brand-600 focus:ring-brand-500" onchange="updateDocExportPreview()">
               <span class="font-medium text-slate-800">Línea de Honorarios Gestor</span>
             </label>
 
-            <label class="flex items-center gap-2 p-2 bg-white rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-100 transition">
+            <label for="cfg-doc-show-docs" class="flex items-center gap-2 p-2 bg-white rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-100 transition">
               <input type="checkbox" id="cfg-doc-show-docs" checked class="rounded text-brand-600 focus:ring-brand-500" onchange="updateDocExportPreview()">
               <span class="font-medium text-slate-800">Checklist Documentación</span>
             </label>
 
-            <label class="flex items-center gap-2 p-2 bg-white rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-100 transition sm:col-span-2">
+            <label for="cfg-doc-show-anticipo" class="flex items-center gap-2 p-2 bg-white rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-100 transition sm:col-span-2">
               <input type="checkbox" id="cfg-doc-show-anticipo" checked class="rounded text-brand-600 focus:ring-brand-500" onchange="updateDocExportPreview()">
               <span class="font-medium text-slate-800">Mostrar sugerencia de Anticipo inicial</span>
             </label>
@@ -904,7 +904,7 @@
           </div>
 
           <div>
-            <label class="block font-semibold text-slate-700 mb-1">Observaciones / Indicaciones Especiales para el Cliente:</label>
+            <label for="cfg-doc-custom-notes" class="block font-semibold text-slate-700 mb-1">Observaciones / Indicaciones Especiales para el Cliente:</label>
             <textarea id="cfg-doc-custom-notes" rows="2" placeholder="Ej: Sujeto a verificación policial en planta de Corrientes. Para iniciar se requiere adelanto de gastos." class="w-full p-2.5 text-xs rounded-lg border border-slate-300 focus:ring-1 focus:ring-brand-500 outline-none" oninput="updateDocExportPreview()"></textarea>
           </div>
         </div>
@@ -948,7 +948,7 @@
   </div>
 
   <!-- ==================== MODAL: CONFIGURACIÓN MANDATARIO ==================== -->
-  <div id="config-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4">
+  <div id="config-modal" role="dialog" aria-modal="true" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col p-5 sm:p-6 shadow-2xl border border-slate-200">
       <div class="flex items-center justify-between border-b border-slate-200 pb-3 shrink-0">
         <h3 class="font-bold text-sm sm:text-base text-slate-900 flex items-center gap-2">
@@ -961,31 +961,31 @@
 
       <div class="space-y-3 text-xs overflow-y-auto custom-scrollbar py-3 pr-1">
         <div>
-          <label class="block font-semibold text-slate-700 mb-1">Nombre Fantasía / Estudio</label>
+          <label for="cfg-studio-name" class="block font-semibold text-slate-700 mb-1">Nombre Fantasía / Estudio</label>
           <input type="text" id="cfg-studio-name" value="GESTORÍA AUTOMOTOR CORRIENTES" class="w-full px-3 py-2 border rounded-lg">
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block font-semibold text-slate-700 mb-1">Nombre Gestor / Mandatario</label>
+            <label for="cfg-gestor-name" class="block font-semibold text-slate-700 mb-1">Nombre Gestor / Mandatario</label>
             <input type="text" id="cfg-gestor-name" value="Dra. María Laura Benítez" class="w-full px-3 py-2 border rounded-lg">
           </div>
           <div>
-            <label class="block font-semibold text-slate-700 mb-1">Matrícula DNRPA / Colegio</label>
+            <label for="cfg-gestor-matr" class="block font-semibold text-slate-700 mb-1">Matrícula DNRPA / Colegio</label>
             <input type="text" id="cfg-gestor-matr" value="Matr. M.N. 48.912" class="w-full px-3 py-2 border rounded-lg">
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block font-semibold text-slate-700 mb-1">Teléfono de Contacto</label>
+            <label for="cfg-gestor-phone" class="block font-semibold text-slate-700 mb-1">Teléfono de Contacto</label>
             <input type="text" id="cfg-gestor-phone" value="3794-223344" class="w-full px-3 py-2 border rounded-lg">
           </div>
           <div>
-            <label class="block font-semibold text-slate-700 mb-1">Email Profesional</label>
+            <label for="cfg-gestor-email" class="block font-semibold text-slate-700 mb-1">Email Profesional</label>
             <input type="email" id="cfg-gestor-email" value="contacto@gestoriacorrientes.com" class="w-full px-3 py-2 border rounded-lg">
           </div>
         </div>
         <div>
-          <label class="block font-semibold text-slate-700 mb-1">Dirección de Estudio / Localidad</label>
+          <label for="cfg-gestor-address" class="block font-semibold text-slate-700 mb-1">Dirección de Estudio / Localidad</label>
           <input type="text" id="cfg-gestor-address" value="Calle Junín 1420, Corrientes Capital" class="w-full px-3 py-2 border rounded-lg">
         </div>
       </div>
@@ -998,7 +998,7 @@
   </div>
 
   <!-- ==================== MODAL: GUÍA DE INSTALACIÓN EN EL CELULAR ==================== -->
-  <div id="install-modal" class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4">
+  <div id="install-modal" role="dialog" aria-modal="true" class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col p-5 sm:p-6 shadow-2xl border border-slate-200">
       
       <div class="flex items-center justify-between border-b border-slate-200 pb-3 shrink-0">
