@@ -288,6 +288,32 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
       return errors;
     }
 
+    const FIELD_BY_ERROR = {
+      'nombre del cliente': 'client-name',
+      'DNI/CUIT': 'client-dni',
+      'provincia': 'client-province',
+      'localidad/municipio': 'client-city',
+      'año/modelo': 'vehicle-year',
+      'tipo de vehículo': 'vehicle-type',
+      'dominio del vehículo': 'vehicle-dominio',
+      'modelo del vehículo': 'vehicle-model',
+      'valuación': 'vehicle-valuation',
+      'email válido': 'client-email'
+    };
+
+    function markInvalidFields(errors) {
+      const invalidIds = new Set(errors.map(error => FIELD_BY_ERROR[error]).filter(Boolean));
+      Object.values(FIELD_BY_ERROR).forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (invalidIds.has(id)) {
+          el.setAttribute('aria-invalid', 'true');
+        } else {
+          el.removeAttribute('aria-invalid');
+        }
+      });
+    }
+
     function escapeHtml(value) {
       return String(value ?? '')
         .replaceAll('&', '&amp;')
@@ -708,6 +734,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
       const data = recalcAndRender();
 
       const validationErrors = validateBudgetData(data);
+      markInvalidFields(validationErrors);
       if (validationErrors.length > 0) {
         if (!isAuto) {
           showToast(`Complete: ${validationErrors.join(', ')}.`, 'error');
@@ -1815,7 +1842,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
       }
 
       toast.className = `${bg} pointer-events-auto px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 text-xs font-medium transition-all duration-300 transform translate-y-2 opacity-0`;
-      toast.innerHTML = `<i class="fa-solid ${icon} text-base"></i><span>${message}</span>`;
+      const iconEl = document.createElement('i');
+      iconEl.className = `fa-solid ${icon} text-base`;
+      iconEl.setAttribute('aria-hidden', 'true');
+      const textEl = document.createElement('span');
+      textEl.textContent = message;
+      toast.append(iconEl, textEl);
 
       container.appendChild(toast);
 

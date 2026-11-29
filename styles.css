@@ -62,3 +62,8 @@
         scroll-behavior: auto !important;
       }
     }
+
+    [aria-invalid="true"] {
+      border-color: #e11d48 !important;
+      background-color: #fff1f2;
+    }
