@@ -217,14 +217,57 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
     function generateBudgetId() {
       const year = new Date().getFullYear();
       const sequenceKeys = budgetDatabase
-        .map(item => Number(String(item.id || '').match(/-(\d+)$/)?.[1]))
-        .filter(Number.isFinite);
-      const nextSequence = Math.max(0, ...sequenceKeys) + 1;
+        .map(item => String(item.id || '').match(/^PRE-(\d{4})-(\d+)$/))
+        .filter(match => match && Number(match[1]) === year)
+        .map(match => Number(match[2]));
+      let nextSequence = Math.max(0, ...sequenceKeys) + 1;
       let id = `PRE-${year}-${String(nextSequence).padStart(4, '0')}`;
       while (budgetDatabase.some(item => item.id === id)) {
         id = `PRE-${year}-${String(++nextSequence).padStart(4, '0')}`;
       }
       return id;
+    }
+
+    function getMaxVehicleYear() {
+      // Los modelos del año siguiente se comercializan desde el segundo semestre.
+      return new Date().getFullYear() + 1;
+    }
+
+    function computeCosts(input) {
+      const nonNeg = value => Math.max(0, Number.isFinite(value) ? value : 0);
+      const valuation = nonNeg(input.valuation);
+      const dnrpaRate = Math.min(100, nonNeg(input.dnrpaRate));
+      const dgrRate = Math.min(100, nonNeg(input.dgrRate));
+      const formsFixed = nonNeg(input.formsFixed);
+      const f12 = nonNeg(input.f12);
+      const acor = nonNeg(input.acor);
+      const honorarioBase = nonNeg(input.honorarioBase);
+      const complexityFactor = Number.isFinite(input.complexityFactor) && input.complexityFactor > 0
+        ? input.complexityFactor : 1;
+
+      const dnrpaAmt = Math.round(valuation * dnrpaRate / 100);
+      const dgrAmt = Math.round(valuation * dgrRate / 100);
+      const subtotalRegistral = dnrpaAmt + dgrAmt + formsFixed + f12 + acor;
+      const honorariosTotal = Math.round(honorarioBase * complexityFactor);
+      const totalGeneral = subtotalRegistral + honorariosTotal;
+
+      let anticipoAmt;
+      let anticipoLabel;
+      if (input.anticipoType === 'gastos') {
+        anticipoAmt = subtotalRegistral;
+        anticipoLabel = `Anticipo 100% Gastos: $${formatCurrency(anticipoAmt)}`;
+      } else if (input.anticipoType === '50percent') {
+        anticipoAmt = Math.round(totalGeneral * 0.5);
+        anticipoLabel = `Anticipo 50% Total: $${formatCurrency(anticipoAmt)}`;
+      } else {
+        anticipoAmt = Math.round(subtotalRegistral + honorariosTotal * 0.5);
+        anticipoLabel = `Anticipo Gastos + 50% Hon.: $${formatCurrency(anticipoAmt)}`;
+      }
+
+      return {
+        valuation, dnrpaRate, dgrRate, formsFixed, f12, acor, honorarioBase, complexityFactor,
+        dnrpaAmt, dgrAmt, subtotalRegistral, honorariosTotal, totalGeneral, anticipoAmt, anticipoLabel
+      };
     }
 
     function validateBudgetData(data) {
@@ -235,11 +278,13 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
       if (!data.clientCity) errors.push('localidad/municipio');
       if (!Number.isInteger(Number(data.vehicleYear)) ||
           Number(data.vehicleYear) < 1900 ||
-          Number(data.vehicleYear) > 2026) errors.push('año/modelo');
+          Number(data.vehicleYear) > getMaxVehicleYear()) errors.push('año/modelo');
       if (!data.vehicleType) errors.push('tipo de vehículo');
       if (!data.vehicleDominio || data.vehicleDominio === 'SIN DOM') errors.push('dominio del vehículo');
       if (!data.vehicleModel || data.vehicleModel === 'Vehículo sin especificar') errors.push('modelo del vehículo');
       if (!data.vehicleValuation || data.vehicleValuation <= 0) errors.push('valuación');
+      const email = String(data.clientEmail || '').trim();
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push('email válido');
       return errors;
     }
 
@@ -320,6 +365,9 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
 
       activeStorageUid = user.uid;
       loadStoredAppData();
+      // El id inicial es fijo: si ya existe un presupuesto con ese id, se genera uno libre
+      // para no sobrescribirlo con un borrador nuevo.
+      if (budgetDatabase.some(b => b.id === activeBudgetId)) activeBudgetId = generateBudgetId();
       await restoreDraft();
       recalcAndRender();
       isCloudActive = true;
@@ -331,7 +379,11 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
         const cloudItems = [];
         snapshot.forEach(docSnap => cloudItems.push(docSnap.data()));
         cloudItems.sort((a, b) => new Date(b.updatedAt || b.date) - new Date(a.updatedAt || a.date));
-        if (cloudItems.length > 0) budgetDatabase = cloudItems;
+        // Un snapshot vacío proveniente de la caché no es autoritativo: se conservan los datos locales.
+        if (cloudItems.length > 0 || !snapshot.metadata.fromCache) {
+          budgetDatabase = cloudItems;
+          persistBudgets();
+        }
         renderRecentBudgetsBar();
         renderHistoryTable();
         updateBadgeCount();
@@ -391,7 +443,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
       placeholder.textContent = 'Seleccionar año';
       select.appendChild(placeholder);
 
-      for (let year = 1900; year <= 2026; year++) {
+      for (let year = 1900; year <= getMaxVehicleYear(); year++) {
         const option = document.createElement('option');
         option.value = String(year);
         option.textContent = String(year);
@@ -686,7 +738,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
           name: data.clientName,
           dni: data.clientDni,
           phone: data.clientPhone,
-          email: document.getElementById('client-email').value,
+          email: data.clientEmail,
           city: data.clientCity,
           province: data.clientProvince,
           seccional: data.clientSeccional
@@ -736,6 +788,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
           await setDoc(docRef, newBudget, { merge: true });
         } catch (e) {
           console.error("Cloud save error:", e);
+          if (!isAuto) showToast('Guardado local OK, pero falló la sincronización en la nube.', 'error');
         }
       }
 
@@ -837,7 +890,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
             badge = `<span class="text-slate-600 bg-slate-50 px-1.5 py-0.5 rounded border border-slate-200 text-[10px]">N/A</span>`;
           }
           return `<div class="flex items-center justify-between py-1 border-b border-slate-100 text-[11px]">
-            <span class="text-slate-700">${d.name}</span>
+            <span class="text-slate-700">${escapeHtml(d.name)}</span>
             ${badge}
           </div>`;
         }).join('');
@@ -848,14 +901,14 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
         <div class="grid grid-cols-2 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
           <div>
             <span class="text-[10px] font-bold text-slate-400 uppercase block">Cliente</span>
-            <strong class="text-slate-900 block text-xs truncate">${b.client.name}</strong>
-            <span class="text-slate-500 block text-[11px]">${b.client.phone}</span>
+            <strong class="text-slate-900 block text-xs truncate">${escapeHtml(b.client.name)}</strong>
+            <span class="text-slate-500 block text-[11px]">${escapeHtml(b.client.phone)}</span>
             <span class="text-slate-500 block text-[11px]">${escapeHtml([b.client.city, b.client.province].filter(Boolean).join(', '))}</span>
           </div>
           <div>
             <span class="text-[10px] font-bold text-slate-400 uppercase block">Automotor</span>
-            <strong class="text-slate-900 block text-xs truncate">${b.vehicle.model}${b.vehicle.type ? ` • ${b.vehicle.type}` : ''}</strong>
-            <span class="font-mono font-bold bg-white px-1.5 py-0.5 rounded border inline-block text-[11px] mt-0.5">${b.vehicle.dominio}</span>
+            <strong class="text-slate-900 block text-xs truncate">${escapeHtml(b.vehicle.model)}${b.vehicle.type ? ` • ${escapeHtml(b.vehicle.type)}` : ''}</strong>
+            <span class="font-mono font-bold bg-white px-1.5 py-0.5 rounded border inline-block text-[11px] mt-0.5">${escapeHtml(b.vehicle.dominio)}</span>
             <span class="text-slate-500 block text-[11px] mt-0.5">Valuación: $${formatCurrency(b.vehicle.valuation)}</span>
           </div>
         </div>
@@ -1064,27 +1117,16 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
 
       const honorarioBase = parseFloat(document.getElementById('honorario-base').value) || 0;
       const complexityFactor = parseFloat(document.getElementById('honorario-complexity').value) || 1.0;
-
-      const dnrpaAmt = Math.round(vehicleValuation * (dnrpaRate / 100));
-      const dgrAmt = Math.round(vehicleValuation * (dgrRate / 100));
-
-      const subtotalRegistral = Math.max(0, dnrpaAmt + dgrAmt + costFormsFixed + costF12 + costAcor);
-      const honorariosTotal = Math.max(0, Math.round(honorarioBase * complexityFactor));
-      const totalGeneral = subtotalRegistral + honorariosTotal;
+      const clientEmail = document.getElementById('client-email').value.trim();
 
       const anticipoType = document.getElementById('anticipo-type').value;
-      let anticipoAmt = 0;
-      let anticipoLabel = "";
-      if (anticipoType === 'gastos') {
-        anticipoAmt = subtotalRegistral;
-        anticipoLabel = `Anticipo 100% Gastos: $${formatCurrency(anticipoAmt)}`;
-      } else if (anticipoType === '50percent') {
-        anticipoAmt = Math.round(totalGeneral * 0.5);
-        anticipoLabel = `Anticipo 50% Total: $${formatCurrency(anticipoAmt)}`;
-      } else {
-        anticipoAmt = Math.round(subtotalRegistral + (honorariosTotal * 0.5));
-        anticipoLabel = `Anticipo Gastos + 50% Hon.: $${formatCurrency(anticipoAmt)}`;
-      }
+      const {
+        dnrpaAmt, dgrAmt, subtotalRegistral, honorariosTotal, totalGeneral, anticipoAmt, anticipoLabel
+      } = computeCosts({
+        valuation: vehicleValuation, dnrpaRate, dgrRate,
+        formsFixed: costFormsFixed, f12: costF12, acor: costAcor,
+        honorarioBase, complexityFactor, anticipoType
+      });
 
       document.getElementById('val-dnrpa-calculated').textContent = `$${formatCurrency(dnrpaAmt)}`;
       document.getElementById('val-dgr-calculated').textContent = `$${formatCurrency(dgrAmt)}`;
@@ -1163,7 +1205,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
       applyDocConfigToVoucher();
 
       return {
-        clientName, clientDni, clientPhone, clientCity, clientProvince, clientSeccional,
+        clientName, clientDni, clientPhone, clientEmail, clientCity, clientProvince, clientSeccional,
         vehicleDominio, vehicleModel, vehicleYear, vehicleType, vehicleOrigin, vehicleValuation,
         procedureKey, procedureText,
         dnrpaRate, dgrRate, dnrpaAmt, dgrAmt, costFormsFixed, costF12, costAcor,
@@ -1500,6 +1542,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
       if (!window.confirm(`¿Eliminar el presupuesto #${id}? Esta acción no se puede deshacer.`)) {
         return;
       }
+      if (id === activeBudgetId) clearTimeout(autoSaveTimer); // evita que el autoguardado lo reviva
       budgetDatabase = budgetDatabase.filter(b => b.id !== id);
       persistBudgets();
       if (isCloudActive && db && currentUser) {
@@ -1508,6 +1551,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
           await deleteDoc(docRef);
         } catch (e) {
           console.error(e);
+          showToast('Se eliminó localmente, pero no en la nube.', 'error');
         }
       }
       showToast(`Presupuesto #${id} eliminado.`, "info");
