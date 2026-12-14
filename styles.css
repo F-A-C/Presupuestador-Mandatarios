@@ -67,3 +67,37 @@
       border-color: #e11d48 !important;
       background-color: #fff1f2;
     }
+
+    /* ---- Ajustes móviles ---- */
+    @media (max-width: 639px) {
+      /* 16px evita el zoom automático de iOS al enfocar un campo */
+      input:not([type="checkbox"]):not([type="radio"]),
+      select,
+      textarea {
+        font-size: 16px !important;
+      }
+    }
+    /* Respeta el notch y la barra de gestos */
+    #mobile-summary-bar {
+      padding-bottom: calc(0.625rem + env(safe-area-inset-bottom, 0px));
+    }
+    @media (max-width: 1023px) {
+      main {
+        padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+      }
+    }
+    /* Los modales usan la altura visible real (barra de URL móvil) */
+    [role="dialog"] > div {
+      max-height: 92vh;
+      max-height: 92dvh;
+      overscroll-behavior: contain;
+    }
+    /* Objetivos táctiles de al menos 44px en pantallas táctiles */
+    @media (pointer: coarse) {
+      header button,
+      #mobile-summary-bar button,
+      [role="dialog"] button {
+        min-height: 44px;
+        min-width: 44px;
+      }
+    }
