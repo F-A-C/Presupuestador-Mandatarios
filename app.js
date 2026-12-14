@@ -673,7 +673,7 @@
       document.getElementById('vehicle-model').value = '';
       document.getElementById('vehicle-year').value = '';
       document.getElementById('vehicle-type').value = '';
-      document.getElementById('vehicle-valuation').value = '10000000';
+      document.getElementById('vehicle-valuation').value = '';
       document.getElementById('budget-status-pill').textContent = 'Borrador';
       initChecklist(document.getElementById('procedure-type').value);
       recalcAndRender();
