@@ -1,26 +1,12 @@
 # Presupuestador-Mandatarios
 
-## Configuración de autenticación
+## Almacenamiento
 
-1. Creá un proyecto en Firebase Console.
-2. Habilitá **Authentication > Sign-in method > Email/Password**.
-3. Creá al menos un usuario desde **Authentication > Users**.
-4. Creá una aplicación web y copiá su configuración en `firebase-config.js`.
-5. Publicá el contenido de `firestore.rules` en **Firestore Database > Rules**.
-
-Ejemplo:
-
-```javascript
-window.GESTORIA_FIREBASE_CONFIG = {
-  apiKey: '...',
-  authDomain: '...',
-  projectId: '...',
-  appId: '...'
-};
-```
-
-Cada usuario solo puede leer y modificar sus presupuestos dentro de
-`artifacts/<appId>/users/<uid>/presupuestos`.
+Los presupuestos, la configuración del mandatario y el borrador en curso se
+guardan solo en el navegador (`localStorage`). No hay inicio de sesión ni
+sincronización en la nube: los datos quedan en cada dispositivo y se pierden si se
+borran los datos del navegador. Para respaldarlos, usá la exportación a CSV o JSON
+del historial (no hay importación).
 
 ## Provincias y localidades
 
