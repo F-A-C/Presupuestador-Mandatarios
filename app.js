@@ -1,19 +1,3 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import {
-          getAuth,
-          signInWithEmailAndPassword,
-          signOut,
-          onAuthStateChanged,
-          sendPasswordResetEmail
-        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'gestoria-corrientes';
-    let db = null;
-    let auth = null;
-    let currentUser = null;
-    let isCloudActive = false;
-
     // Mandatario Configuration
     const GESTOR_CONFIG = {
       studioName: "GESTORÍA AUTOMOTOR CORRIENTES",
@@ -30,7 +14,17 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
       draft: 'gestoria_borrador_v2'
     };
 
-    let activeStorageUid = null;
+    // Antes los datos se guardaban por usuario (`<clave>_<uid>`). Si la clave general
+    // está vacía, se adopta la primera copia por usuario que se encuentre para no perder datos.
+    function migrateLegacyUserKey(baseKey) {
+      try {
+        if (localStorage.getItem(baseKey) !== null) return;
+        const legacyKey = Object.keys(localStorage).find(key => key.startsWith(`${baseKey}_`));
+        if (legacyKey) localStorage.setItem(baseKey, localStorage.getItem(legacyKey));
+      } catch (error) {
+        console.warn('No se pudieron migrar los datos locales:', error);
+      }
+    }
 
     // Checklist template according to procedure
     const PROCEDURE_DOCUMENTS = {
@@ -182,9 +176,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
           Object.assign(GESTOR_CONFIG, storedConfig);
         }
 
-        const budgetKey = activeStorageUid
-          ? `${STORAGE_KEYS.budgets}_${activeStorageUid}`
-          : STORAGE_KEYS.budgets;
+        migrateLegacyUserKey(STORAGE_KEYS.budgets);
+        const budgetKey = STORAGE_KEYS.budgets;
         const storedBudgets = JSON.parse(localStorage.getItem(budgetKey));
         if (Array.isArray(storedBudgets)) {
           budgetDatabase = storedBudgets;
@@ -196,9 +189,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
 
     function persistBudgets() {
       try {
-        const budgetKey = activeStorageUid
-          ? `${STORAGE_KEYS.budgets}_${activeStorageUid}`
-          : STORAGE_KEYS.budgets;
+        const budgetKey = STORAGE_KEYS.budgets;
         localStorage.setItem(budgetKey, JSON.stringify(budgetDatabase));
       } catch (error) {
         console.error('No se pudieron guardar los presupuestos localmente:', error);
@@ -340,84 +331,17 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
       autoSave: true
     };
 
-    async function initCloudSync() {
-      try {
-        let firebaseConfig = window.GESTORIA_FIREBASE_CONFIG || null;
-        if (typeof __firebase_config !== 'undefined') {
-          firebaseConfig = JSON.parse(__firebase_config);
-        }
-
-        if (!firebaseConfig) {
-          isCloudActive = false;
-          renderRecentBudgetsBar();
-          renderHistoryTable();
-          updateBadgeCount();
-          return;
-        }
-
-        const app = initializeApp(firebaseConfig);
-        db = getFirestore(app);
-        auth = getAuth(app);
-        onAuthStateChanged(auth, handleAuthStateChange);
-
-      } catch (err) {
-        console.warn("Cloud persistence initialized with local memory fallback:", err);
-        showToast('No se pudo conectar la sincronización segura.', 'error');
-      }
-    }
-
-    let unsubscribeBudgets = null;
-
-    async function handleAuthStateChange(user) {
-      currentUser = user;
-
-      if (unsubscribeBudgets) {
-        unsubscribeBudgets();
-        unsubscribeBudgets = null;
-      }
-
-      const syncLabel = document.getElementById('sync-status-text');
-      if (!user) {
-        activeStorageUid = null;
-        isCloudActive = false;
-        budgetDatabase = [];
-        if (syncLabel) syncLabel.textContent = "Sin iniciar sesión";
-        renderRecentBudgetsBar();
-        renderHistoryTable();
-        updateBadgeCount();
-        showLoginScreen();
-        return;
-      }
-
-      activeStorageUid = user.uid;
+    async function initLocalData() {
+      migrateLegacyUserKey(STORAGE_KEYS.draft);
       loadStoredAppData();
       // El id inicial es fijo: si ya existe un presupuesto con ese id, se genera uno libre
       // para no sobrescribirlo con un borrador nuevo.
       if (budgetDatabase.some(b => b.id === activeBudgetId)) activeBudgetId = generateBudgetId();
       await restoreDraft();
       recalcAndRender();
-      isCloudActive = true;
-      if (syncLabel) syncLabel.textContent = "Sincronizado en la nube";
-      hideLoginScreen();
-
-      const budgetsCollection = collection(db, 'artifacts', appId, 'users', user.uid, 'presupuestos');
-      unsubscribeBudgets = onSnapshot(budgetsCollection, (snapshot) => {
-        const cloudItems = [];
-        snapshot.forEach(docSnap => cloudItems.push(docSnap.data()));
-        cloudItems.sort((a, b) => new Date(b.updatedAt || b.date) - new Date(a.updatedAt || a.date));
-        // Un snapshot vacío proveniente de la caché no es autoritativo: se conservan los datos locales.
-        if (cloudItems.length > 0 || !snapshot.metadata.fromCache) {
-          budgetDatabase = cloudItems;
-          persistBudgets();
-        }
-        renderRecentBudgetsBar();
-        renderHistoryTable();
-        updateBadgeCount();
-      }, (error) => {
-        console.error("Firestore sync error:", error);
-        if (syncLabel) syncLabel.textContent = "Error de sincronización";
-        showToast('No fue posible sincronizar los presupuestos.', 'error');
-      });
+      renderRecentBudgetsBar();
+      renderHistoryTable();
+      updateBadgeCount();
     }
 
     function triggerFormUpdate() {
@@ -440,9 +364,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
 
     function persistDraft() {
       try {
-        const draftKey = activeStorageUid
-          ? `${STORAGE_KEYS.draft}_${activeStorageUid}`
-          : STORAGE_KEYS.draft;
+        const draftKey = STORAGE_KEYS.draft;
         const fields = [
           'client-name', 'client-dni', 'client-phone', 'client-email',
           'client-province', 'client-city',
@@ -707,9 +629,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
 
     async function restoreDraft() {
       try {
-        const draftKey = activeStorageUid
-          ? `${STORAGE_KEYS.draft}_${activeStorageUid}`
-          : STORAGE_KEYS.draft;
+        const draftKey = STORAGE_KEYS.draft;
         const draft = JSON.parse(localStorage.getItem(draftKey));
         if (!draft) return;
         const province = draft['client-province'] || '';
@@ -807,17 +727,6 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
       }
 
       persistBudgets();
-
-      // If cloud database active, save document to strict path
-      if (isCloudActive && db && currentUser) {
-        try {
-          const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'presupuestos', activeBudgetId);
-          await setDoc(docRef, newBudget, { merge: true });
-        } catch (e) {
-          console.error("Cloud save error:", e);
-          if (!isAuto) showToast('Guardado local OK, pero falló la sincronización en la nube.', 'error');
-        }
-      }
 
       // Update UI Indicator
       const pill = document.getElementById('auto-save-pill');
@@ -1552,14 +1461,6 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
         b.status = newStatus;
         b.updatedAt = new Date().toISOString();
         persistBudgets();
-        if (isCloudActive && db && currentUser) {
-          try {
-            const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'presupuestos', id);
-            await setDoc(docRef, { status: newStatus, updatedAt: b.updatedAt }, { merge: true });
-          } catch (e) {
-            console.error(e);
-          }
-        }
         showToast(`Estado de #${id} actualizado a ${newStatus}`, "info");
         renderHistoryTable();
       }
@@ -1572,15 +1473,6 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
       if (id === activeBudgetId) clearTimeout(autoSaveTimer); // evita que el autoguardado lo reviva
       budgetDatabase = budgetDatabase.filter(b => b.id !== id);
       persistBudgets();
-      if (isCloudActive && db && currentUser) {
-        try {
-          const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'presupuestos', id);
-          await deleteDoc(docRef);
-        } catch (e) {
-          console.error(e);
-          showToast('Se eliminó localmente, pero no en la nube.', 'error');
-        }
-      }
       showToast(`Presupuesto #${id} eliminado.`, "info");
       updateBadgeCount();
       renderRecentBudgetsBar();
@@ -1930,107 +1822,10 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
       modal.classList.remove('flex');
     };
 
-    function showLoginScreen() {
-      document.getElementById('login-screen').classList.remove('hidden');
-      document.getElementById('login-screen').classList.add('flex');
-      document.body.classList.add('overflow-hidden');
-    }
-
-    function hideLoginScreen() {
-      document.getElementById('login-screen').classList.add('hidden');
-      document.getElementById('login-screen').classList.remove('flex');
-      document.body.classList.remove('overflow-hidden');
-    }
-
-    window.toggleLoginPassword = function() {
-      const password = document.getElementById('login-password');
-      const icon = document.getElementById('login-password-icon');
-      const reveal = password.type === 'password';
-      password.type = reveal ? 'text' : 'password';
-      icon.className = reveal ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
-    };
-
-    window.logoutSession = async function() {
-      try {
-        if (auth) await signOut(auth);
-      } catch (error) {
-        console.error('Error al cerrar sesión:', error);
-        showToast('No se pudo cerrar la sesión.', 'error');
-      }
-      showLoginScreen();
-    };
-
-    function getLoginErrorMessage(error) {
-      const code = error?.code || '';
-      if (code === 'auth/invalid-credential' || code === 'auth/wrong-password') return 'Correo o contraseña incorrectos.';
-      if (code === 'auth/user-not-found') return 'No existe una cuenta con ese correo.';
-      if (code === 'auth/invalid-email') return 'Ingresá un correo electrónico válido.';
-      if (code === 'auth/too-many-requests') return 'Demasiados intentos. Probá nuevamente más tarde.';
-      if (code === 'auth/network-request-failed') return 'No hay conexión con el servicio de autenticación.';
-      return 'No se pudo iniciar sesión. Revisá los datos ingresados.';
-    }
-
-    async function resetPassword() {
-      const email = document.getElementById('login-email').value.trim().toLowerCase();
-      const error = document.getElementById('login-error');
-      if (!email) {
-        error.textContent = 'Ingresá tu correo para recuperar la contraseña.';
-        error.classList.remove('hidden');
-        document.getElementById('login-email').focus();
-        return;
-      }
-      if (!auth) {
-        error.textContent = 'La recuperación requiere configurar Firebase Authentication.';
-        error.classList.remove('hidden');
-        return;
-      }
-      try {
-        await sendPasswordResetEmail(auth, email);
-        error.classList.add('hidden');
-        showToast('Correo de recuperación enviado.', 'success');
-      } catch (resetError) {
-        error.textContent = getLoginErrorMessage(resetError);
-        error.classList.remove('hidden');
-      }
-    }
-    window.resetPassword = resetPassword;
-
-    function setupAuthLogin() {
-      showLoginScreen();
-      const form = document.getElementById('login-form');
-      form.addEventListener('submit', async function(event) {
-        event.preventDefault();
-        const email = document.getElementById('login-email').value.trim().toLowerCase();
-        const password = document.getElementById('login-password').value;
-        const error = document.getElementById('login-error');
-        const submitButton = form.querySelector('button[type="submit"]');
-
-        if (!auth) {
-          error.textContent = 'Autenticación no configurada. Agregá el proyecto Firebase antes de iniciar sesión.';
-          error.classList.remove('hidden');
-          return;
-        }
-
-        submitButton.disabled = true;
-        submitButton.textContent = 'Iniciando sesión...';
-        try {
-          await signInWithEmailAndPassword(auth, email, password);
-          error.classList.add('hidden');
-          showToast('Sesión iniciada correctamente.', 'success');
-        } catch (loginError) {
-          error.textContent = getLoginErrorMessage(loginError);
-          error.classList.remove('hidden');
-        } finally {
-          submitButton.disabled = false;
-          submitButton.textContent = 'Iniciar sesión';
-        }
-      });
-    }
-
     function uppercaseTextField(event) {
       const field = event.target;
       if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) return;
-      if (field.id === 'login-password' || event.isComposing) return;
+      if (event.isComposing) return;
       if (field instanceof HTMLInputElement &&
           !['text', 'email', 'tel', 'search'].includes(field.type)) return;
 
@@ -2059,7 +1854,6 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
     window.onload = function() {
       loadStoredAppData();
       populateVehicleYearOptions();
-      setupAuthLogin();
       initChecklist("transferencia");
       loadLocalities(
         document.getElementById('client-province').value,
@@ -2070,7 +1864,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
         document.getElementById('client-seccional').value
       ));
       recalcAndRender();
-      initCloudSync();
+      initLocalData();
       renderRecentBudgetsBar();
       renderHistoryTable();
       updateBadgeCount();
