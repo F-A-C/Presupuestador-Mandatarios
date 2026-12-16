@@ -1212,10 +1212,38 @@
     let historyPage = 1;
     const HISTORY_PAGE_SIZE = 10;
 
+    const PROCEDURE_LABELS = {
+      transferencia: 'Transferencia',
+      inscripcion_inicial: 'Inscripción inicial',
+      denuncia_venta: 'Denuncia de venta',
+      informe_dominio: 'Informe de dominio',
+      duplicado_cedula: 'Duplicado',
+      baja_unidad: 'Baja del automotor',
+      cambio_radicacion: 'Cambio de radicación'
+    };
+
+    function getProcedureLabel(key) {
+      return PROCEDURE_LABELS[key] || String(key || '').replaceAll('_', ' ');
+    }
+
+    // Minúsculas, sin acentos ni espacios: «AF482LK» encuentra «AF 482 LK» y «Gómez» encuentra «gomez».
+    function normalizeSearchText(value) {
+      return String(value || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/\s+/g, '')
+        .toLowerCase();
+    }
+
+    function onHistoryFilterChange() {
+      historyPage = 1;
+      renderHistoryTable();
+    }
+
     function renderHistoryTable() {
       const tbody = document.getElementById('history-table-body');
       const emptyState = document.getElementById('history-empty-state');
-      const query = (document.getElementById('search-query')?.value || '').toLowerCase();
+      const query = normalizeSearchText(document.getElementById('search-query')?.value);
       const filterStatus = document.getElementById('filter-status')?.value || 'all';
       const filterProc = document.getElementById('filter-procedure')?.value || 'all';
       const dateFrom = document.getElementById('filter-date-from')?.value || '';
@@ -1225,11 +1253,10 @@
       tbody.innerHTML = '';
 
       const filtered = budgetDatabase.filter(item => {
-        const matchesQuery = (item.client?.name || '').toLowerCase().includes(query) ||
-                             (item.vehicle?.dominio || '').toLowerCase().includes(query) ||
-                             (item.client?.city || '').toLowerCase().includes(query) ||
-                             (item.client?.province || '').toLowerCase().includes(query) ||
-                             (item.id || '').toLowerCase().includes(query);
+        const matchesQuery = !query || [
+          item.client?.name, item.client?.dni, item.vehicle?.dominio, item.vehicle?.model,
+          item.client?.city, item.client?.province, item.id
+        ].some(field => normalizeSearchText(field).includes(query));
         const matchesStatus = filterStatus === 'all' || item.status === filterStatus;
         const matchesProc = filterProc === 'all' || item.procedure === filterProc;
         const matchesFrom = !dateFrom || (item.date || '') >= dateFrom;
@@ -1239,8 +1266,14 @@
 
       if (filtered.length === 0) {
         if (emptyState) emptyState.classList.remove('hidden');
+        const emptyText = document.getElementById('history-empty-text');
+        if (emptyText) {
+          emptyText.textContent = budgetDatabase.length === 0
+            ? 'Todavía no hay presupuestos guardados. Completá uno en el editor y se guardará solo.'
+            : 'No se encontraron presupuestos que coincidan con la búsqueda.';
+        }
         historyPage = 1;
-        updateHistoryPagination(filtered.length);
+        updateHistoryPagination(filtered);
         return;
       }
       if (emptyState) emptyState.classList.add('hidden');
@@ -1261,7 +1294,7 @@
         tr.innerHTML = `
           <td class="py-3 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">
               <div>${escapeHtml(item.id)}</div>
-            <div class="text-[10px] font-normal text-slate-400">${item.date}</div>
+            <div class="text-[10px] font-normal text-slate-400">${escapeHtml(item.date)}</div>
           </td>
           <td class="py-3 px-4 whitespace-nowrap">
               <div class="font-semibold text-slate-800">${escapeHtml(item.client?.name)}</div>
@@ -1271,14 +1304,14 @@
               <span class="px-1.5 py-0.5 rounded font-mono font-bold bg-slate-100 border text-[11px]">${escapeHtml(item.vehicle?.dominio)}</span>
               <span class="text-slate-600 ml-1 truncate max-w-[150px] inline-block align-middle">${escapeHtml(item.vehicle?.model)}</span>
           </td>
-          <td class="py-3 px-4 capitalize text-slate-600 whitespace-nowrap">
-            ${item.procedure.replace('_', ' ')}
+          <td class="py-3 px-4 text-slate-600 whitespace-nowrap">
+            ${escapeHtml(getProcedureLabel(item.procedure))}
           </td>
           <td class="py-3 px-4 text-right font-extrabold text-slate-900 whitespace-nowrap">
             $${formatCurrency(item.costs.totalGeneral)}
           </td>
           <td class="py-3 px-4 text-center whitespace-nowrap">
-            <select onchange="updateBudgetStatus('${item.id}', this.value)" class="text-[10px] font-bold px-2 py-0.5 rounded-full border-0 cursor-pointer ${statusColor} outline-none">
+            <select aria-label="Estado del presupuesto ${escapeHtml(item.id)}" onchange="updateBudgetStatus('${item.id}', this.value)" class="text-[10px] font-bold px-2 py-0.5 rounded-full border-0 cursor-pointer ${statusColor} outline-none">
               <option value="Pendiente" ${item.status === 'Pendiente' ? 'selected' : ''}>Pendiente</option>
               <option value="Aceptado" ${item.status === 'Aceptado' ? 'selected' : ''}>Aceptado</option>
               <option value="Finalizado" ${item.status === 'Finalizado' ? 'selected' : ''}>Finalizado</option>
@@ -1287,16 +1320,16 @@
           </td>
           <td class="py-3 px-4 text-center whitespace-nowrap">
             <div class="flex items-center justify-center gap-1.5">
-              <button onclick="openQuickViewModal('${item.id}')" title="Ver Comprobante Completo" class="p-1.5 rounded hover:bg-slate-200 text-slate-700">
+              <button onclick="openQuickViewModal('${item.id}')" title="Ver Comprobante Completo" aria-label="Ver Comprobante Completo" class="p-2 rounded hover:bg-slate-200 text-slate-700">
                 <i class="fa-solid fa-eye"></i>
               </button>
-              <button onclick="loadBudgetIntoForm('${item.id}')" title="Cargar y Editar" class="p-1.5 rounded hover:bg-slate-200 text-brand-600">
+              <button onclick="loadBudgetIntoForm('${item.id}')" title="Cargar y Editar" aria-label="Cargar y Editar" class="p-2 rounded hover:bg-slate-200 text-brand-600">
                 <i class="fa-solid fa-pen-to-square"></i>
               </button>
-              <button onclick="sendDatabaseWhatsApp('${item.id}')" title="Reenviar WhatsApp" class="p-1.5 rounded hover:bg-emerald-100 text-emerald-600">
+              <button onclick="sendDatabaseWhatsApp('${item.id}')" title="Reenviar WhatsApp" aria-label="Reenviar WhatsApp" class="p-2 rounded hover:bg-emerald-100 text-emerald-600">
                 <i class="fa-brands fa-whatsapp"></i>
               </button>
-              <button onclick="deleteBudget('${item.id}')" title="Eliminar Presupuesto" class="p-1.5 rounded hover:bg-rose-100 text-rose-600">
+              <button onclick="deleteBudget('${item.id}')" title="Eliminar Presupuesto" aria-label="Eliminar Presupuesto" class="p-2 rounded hover:bg-rose-100 text-rose-600">
                 <i class="fa-solid fa-trash"></i>
               </button>
             </div>
@@ -1304,10 +1337,11 @@
         `;
         tbody.appendChild(tr);
       });
-      updateHistoryPagination(filtered.length);
+      updateHistoryPagination(filtered);
     }
 
-    function updateHistoryPagination(totalItems) {
+    function updateHistoryPagination(filtered) {
+      const totalItems = filtered.length;
       const totalPages = Math.max(1, Math.ceil(totalItems / HISTORY_PAGE_SIZE));
       const summary = document.getElementById('history-summary');
       const label = document.getElementById('history-page-label');
@@ -1315,7 +1349,7 @@
       const next = document.getElementById('history-next-page');
       if (summary) summary.textContent = totalItems === 0
         ? 'Sin resultados'
-        : `${totalItems} presupuestos · $${formatCurrency(budgetDatabase.reduce((sum, item) => sum + (Number(item.costs?.totalGeneral) || 0), 0))} registrados`;
+        : `${totalItems} ${totalItems === 1 ? 'presupuesto' : 'presupuestos'} · $${formatCurrency(filtered.reduce((sum, item) => sum + (Number(item.costs?.totalGeneral) || 0), 0))} en total`;
       if (label) label.textContent = `Página ${historyPage} de ${totalPages}`;
       if (prev) prev.disabled = historyPage <= 1;
       if (next) next.disabled = historyPage >= totalPages;
@@ -1679,6 +1713,7 @@
     window.manualSaveCurrentBudget = manualSaveCurrentBudget;
     window.createNewBudgetDraft = createNewBudgetDraft;
     window.renderHistoryTable = renderHistoryTable;
+    window.onHistoryFilterChange = onHistoryFilterChange;
     window.renderRecentBudgetsBar = renderRecentBudgetsBar;
     window.openQuickViewModal = openQuickViewModal;
     window.closeQuickViewModal = closeQuickViewModal;

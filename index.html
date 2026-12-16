@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Gestoría </title>
+  <title>GestorAuto Pro · Presupuestos</title>
   <!-- Meta tags para instalación como App nativa en móviles -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -613,7 +613,7 @@
           </div>
           <p class="text-xs text-slate-500">Todos los presupuestos calculados o generados quedan registrados automáticamente.</p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <button onclick="exportDatabaseCSV()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1.5 transition">
             <i class="fa-solid fa-file-csv"></i> Exportar CSV
           </button>
@@ -632,12 +632,12 @@
           <label for="search-query" class="block text-xs font-semibold text-slate-600 mb-1">Buscar por Cliente o Dominio</label>
           <div class="relative">
             <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i class="fa-solid fa-magnifying-glass text-xs"></i></span>
-            <input type="text" id="search-query" placeholder="Ej: AF482LK o Juan..." class="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-300 outline-none focus:ring-1 focus:ring-brand-500" oninput="renderHistoryTable()">
+            <input type="text" id="search-query" placeholder="Ej: AF482LK, Gómez o PRE-2026..." class="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-300 outline-none focus:ring-1 focus:ring-brand-500" oninput="onHistoryFilterChange()">
           </div>
         </div>
         <div>
           <label for="filter-status" class="block text-xs font-semibold text-slate-600 mb-1">Filtrar por Estado</label>
-          <select id="filter-status" class="w-full py-1.5 px-2 text-xs rounded-lg border border-slate-300 bg-white outline-none" onchange="renderHistoryTable()">
+          <select id="filter-status" class="w-full py-1.5 px-2 text-xs rounded-lg border border-slate-300 bg-white outline-none" onchange="onHistoryFilterChange()">
             <option value="all" selected>Todos los estados</option>
             <option value="Pendiente">Pendiente de Aceptación</option>
             <option value="Aceptado">Aceptado / Iniciado</option>
@@ -647,22 +647,24 @@
         </div>
         <div>
           <label for="filter-procedure" class="block text-xs font-semibold text-slate-600 mb-1">Filtrar por Tipo de Trámite</label>
-          <select id="filter-procedure" class="w-full py-1.5 px-2 text-xs rounded-lg border border-slate-300 bg-white outline-none" onchange="renderHistoryTable()">
+          <select id="filter-procedure" class="w-full py-1.5 px-2 text-xs rounded-lg border border-slate-300 bg-white outline-none" onchange="onHistoryFilterChange()">
             <option value="all" selected>Todos los trámites</option>
             <option value="transferencia">Transferencia Dominial</option>
             <option value="inscripcion_inicial">Inscripción Inicial (0 Km)</option>
             <option value="denuncia_venta">Denuncia de Venta</option>
             <option value="informe_dominio">Informe de Dominio</option>
             <option value="duplicado_cedula">Duplicados</option>
+            <option value="baja_unidad">Baja del Automotor</option>
+            <option value="cambio_radicacion">Cambio de Radicación</option>
           </select>
         </div>
         <div>
           <label for="filter-date-from" class="block text-xs font-semibold text-slate-600 mb-1">Desde</label>
-          <input type="date" id="filter-date-from" class="w-full py-1.5 px-2 text-xs rounded-lg border border-slate-300 outline-none" onchange="renderHistoryTable()">
+          <input type="date" id="filter-date-from" class="w-full py-1.5 px-2 text-xs rounded-lg border border-slate-300 outline-none" onchange="onHistoryFilterChange()">
         </div>
         <div>
           <label for="filter-date-to" class="block text-xs font-semibold text-slate-600 mb-1">Hasta</label>
-          <input type="date" id="filter-date-to" class="w-full py-1.5 px-2 text-xs rounded-lg border border-slate-300 outline-none" onchange="renderHistoryTable()">
+          <input type="date" id="filter-date-to" class="w-full py-1.5 px-2 text-xs rounded-lg border border-slate-300 outline-none" onchange="onHistoryFilterChange()">
         </div>
       </div>
 
@@ -688,7 +690,7 @@
         </div>
         <div id="history-empty-state" class="py-12 text-center text-slate-400 hidden">
           <i class="fa-solid fa-folder-open text-4xl mb-2 text-slate-300"></i>
-          <p class="text-sm">No se encontraron presupuestos que coincidan con la búsqueda.</p>
+          <p id="history-empty-text" class="text-sm px-4">No se encontraron presupuestos que coincidan con la búsqueda.</p>
         </div>
         <div class="px-4 py-3 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-2">
           <p id="history-summary" class="text-xs text-slate-500"></p>
