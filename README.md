@@ -33,7 +33,7 @@ bajo «CABA», se muestran esos registros para cualquiera de sus localidades.
 
 La lista de trámites está en `tramites.js`, tomada de «Iniciar Trámite Online»
 del DNRPA. Cada trámite tiene un perfil de costos iniciales (`COST_PROFILES` en
-`app.js`) y uno de documentación (`DOC_PROFILES`). Los montos son estimados y se
+`app.js`) y uno de documentación (`DOC_PROFILES`). El selector los muestra en orden alfabético. Los montos son estimados y se
 editan en cada presupuesto. No cambies el `key` de un trámite existente: lo usan
 los presupuestos guardados.
 

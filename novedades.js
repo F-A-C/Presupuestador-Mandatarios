@@ -9,6 +9,14 @@
 // JavaScript simple (sin import/export).
 self.APP_RELEASES = [
   {
+    version: 18,
+    date: '23/12/2026',
+    title: 'Trámites en orden alfabético',
+    items: [
+      'El selector de trámites y el filtro del historial ahora muestran los trámites en orden alfabético, como en la página del DNRPA.'
+    ]
+  },
+  {
     version: 17,
     date: '23/12/2026',
     title: 'Todos los trámites del DNRPA',

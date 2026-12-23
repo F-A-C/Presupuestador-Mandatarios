@@ -109,7 +109,6 @@
 
     // ---------- Catálogo de trámites (tramites.js) ----------
     const TRAMITES = Array.isArray(window.TRAMITES) ? window.TRAMITES : [];
-    const TRAMITE_GROUPS = Array.isArray(window.TRAMITE_GROUPS) ? window.TRAMITE_GROUPS : [];
     const TRAMITES_BY_KEY = Object.fromEntries(TRAMITES.map(tramite => [tramite.key, tramite]));
 
     // Costos iniciales por perfil. Son estimados: el usuario los ajusta en cada presupuesto.
@@ -236,23 +235,18 @@
       document.getElementById('honorario-base').value = profile.honorario;
     }
 
-    // Arma el selector de trámites (y el filtro del historial) agrupado por tema.
+    // Arma el selector de trámites (y el filtro del historial) en orden alfabético.
     function populateProcedureSelects() {
+      if (!TRAMITES.length) return;
+      const sorted = [...TRAMITES].sort((x, y) =>
+        x.label.localeCompare(y.label, 'es', { sensitivity: 'base' }));
       const fill = (select, firstOption) => {
         const current = select.value;
         select.innerHTML = '';
         if (firstOption) select.appendChild(firstOption);
-        TRAMITE_GROUPS.forEach(groupName => {
-          const items = TRAMITES.filter(tramite => tramite.group === groupName);
-          if (!items.length) return;
-          const group = document.createElement('optgroup');
-          group.label = groupName;
-          items.forEach(tramite => group.appendChild(new Option(tramite.label, tramite.key)));
-          select.appendChild(group);
-        });
+        sorted.forEach(tramite => select.appendChild(new Option(tramite.label, tramite.key)));
         if (current && [...select.options].some(option => option.value === current)) select.value = current;
       };
-      if (!TRAMITES.length) return;
       const procedureSelect = document.getElementById('procedure-type');
       fill(procedureSelect);
       if (!procedureSelect.value) procedureSelect.value = 'transferencia';

@@ -4,7 +4,7 @@
 // Cada trámite indica:
 //   key      identificador interno (no cambiarlo: lo usan los presupuestos guardados)
 //   label    nombre que se muestra
-//   group    grupo del selector
+//   group    tema del trámite (solo para ordenar este archivo; el selector va en orden alfabético)
 //   costs    perfil de costos iniciales (ver COST_PROFILES en app.js); los montos son
 //            estimados y se pueden editar en cada presupuesto
 //   docs     perfil de documentación (ver DOC_PROFILES en app.js), salvo los trámites
@@ -31,8 +31,6 @@
     { key, label, group, costs, docs, needsDominio: true, needsVehicle: true }, opts);
   const persona = { needsDominio: false, needsVehicle: false };
   const sinPatente = { needsDominio: false };
-
-  self.TRAMITE_GROUPS = Object.values(G);
 
   self.TRAMITES = [
     // Más usados (los que ya tenía la app)
