@@ -39,15 +39,19 @@
 
   <!-- Main Navigation Bar -->
   <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 shadow-md">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+    <div class="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 sm:gap-3 min-w-0">
-        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-slate-950 font-black shadow-lg shrink-0">
+        <div class="max-[359px]:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-slate-950 font-black shadow-lg shrink-0">
           <i class="fa-solid fa-car text-base sm:text-xl"></i>
         </div>
+        <button id="app-version-btn" type="button" onclick="openReleaseNotes()" title="Ver las novedades de cada versión" aria-label="Versión de la app. Ver novedades" class="relative shrink-0 px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-white/10 text-slate-200 hover:bg-white/15 hover:text-white border border-slate-700 flex items-center gap-1.5 transition">
+          <i class="hidden sm:inline fa-solid fa-bullhorn text-[10px] text-amber-300" aria-hidden="true"></i>
+          <span id="app-version-label">v–</span>
+        </button>
         <div class="min-w-0 overflow-hidden hidden sm:block">
           <div class="flex items-center gap-1.5 sm:gap-2">
             <span class="font-bold text-sm sm:text-lg tracking-tight text-white truncate">GestorAuto Pro</span>
-            <span class="hidden sm:inline text-[10px] sm:text-xs font-semibold px-1.5 sm:px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 whitespace-nowrap">Corrientes</span>
+            <span class="hidden md:inline text-[10px] sm:text-xs font-semibold px-1.5 sm:px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 whitespace-nowrap">Corrientes</span>
           </div>
           <p class="text-[11px] text-slate-400 hidden md:block truncate">DNRPA • DGR Corrientes • Honorarios & Documentación</p>
         </div>
@@ -84,6 +88,21 @@
       </div>
     </div>
   </header>
+
+  <!-- Aviso de actualización disponible -->
+  <div id="update-banner" role="status" aria-live="polite" class="hidden fixed left-3 right-3 sm:left-auto sm:right-6 top-[4.5rem] z-40 sm:max-w-sm bg-slate-900 text-white rounded-2xl shadow-2xl border border-brand-500/60 p-4 items-start gap-3">
+    <div class="w-9 h-9 rounded-xl bg-brand-600 flex items-center justify-center shrink-0">
+      <i class="fa-solid fa-rotate text-base" aria-hidden="true"></i>
+    </div>
+    <div class="min-w-0 flex-1">
+      <p class="font-bold text-sm">Hay una actualización <span id="update-banner-version"></span></p>
+      <p class="text-xs text-slate-300 mt-0.5">Lo que estás cargando queda guardado.</p>
+      <div class="mt-3 flex items-center gap-2">
+        <button type="button" onclick="applyAppUpdate()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-600 hover:bg-brand-500 text-white transition">Actualizar ahora</button>
+        <button type="button" onclick="dismissUpdateBanner()" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/10 transition">Después</button>
+      </div>
+    </div>
+  </div>
 
   <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6 lg:p-8 pb-24 lg:pb-8">
 
@@ -1044,6 +1063,31 @@
     </div>
   </div>
 
+  <!-- Novedades en pantalla completa -->
+  <div id="release-notes-modal" role="dialog" aria-modal="true" aria-labelledby="release-notes-title" class="fixed inset-0 z-[60] bg-slate-50 hidden flex-col">
+    <div class="bg-slate-900 text-white shrink-0">
+      <div class="max-w-3xl mx-auto px-4 sm:px-6 py-5 sm:py-7 flex items-start justify-between gap-4">
+        <div class="min-w-0">
+          <p id="release-notes-kicker" class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-amber-300"></p>
+          <h2 id="release-notes-title" class="text-xl sm:text-2xl font-extrabold mt-1"></h2>
+        </div>
+        <button type="button" onclick="closeReleaseNotes()" aria-label="Cerrar novedades" class="p-2 -mr-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition shrink-0">
+          <i class="fa-solid fa-xmark text-xl"></i>
+        </button>
+      </div>
+    </div>
+    <div class="flex-1 overflow-y-auto">
+      <div id="release-notes-list" class="max-w-3xl mx-auto px-4 sm:px-6 py-6 space-y-4"></div>
+    </div>
+    <div class="shrink-0 border-t border-slate-200 bg-white">
+      <div class="max-w-3xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+        <button type="button" id="release-notes-all-btn" onclick="openReleaseNotes()" class="text-xs font-semibold text-brand-600 hover:text-brand-800">Ver todas las versiones</button>
+        <button type="button" onclick="closeReleaseNotes()" class="ml-auto px-5 py-2.5 rounded-xl text-sm font-bold bg-brand-600 hover:bg-brand-500 text-white shadow-sm transition">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="novedades.js"></script>
   <script type="module" src="app.js"></script>
 </body>
 </html>

@@ -1,0 +1,49 @@
+// Versiones de la app y sus novedades, de la más nueva a la más vieja.
+//
+// Para publicar una versión nueva, agregá una entrada AL PRINCIPIO de la lista
+// con el número siguiente. Ese número se muestra arriba a la izquierda, renueva
+// la caché offline (service-worker.js lee este archivo) y hace que la app avise
+// que hay una actualización y muestre estas novedades al abrirse.
+//
+// Este archivo lo cargan la página y el service worker, así que tiene que ser
+// JavaScript simple (sin import/export).
+self.APP_RELEASES = [
+  {
+    version: 16,
+    date: '23/12/2026',
+    title: 'Número de versión y novedades',
+    items: [
+      'Arriba a la izquierda se ve el número de versión de la app. Tocándolo se abren las novedades de cada versión.',
+      'Si sale una versión nueva mientras usás la app, aparece un aviso para actualizar. Lo que estabas cargando queda guardado.',
+      'Después de cada actualización se muestran las novedades en pantalla completa.'
+    ]
+  },
+  {
+    version: 15,
+    date: '23/12/2026',
+    title: 'Valuación con la patente',
+    items: [
+      'El botón «Sacar valuación con la patente» abre el estimador de costos del DNRPA y copia la patente para pegarla ahí.',
+      'Si no tenés la patente (por ejemplo, un 0 km), usá «Sin patente: buscar por marca y modelo».'
+    ]
+  },
+  {
+    version: 14,
+    date: '23/12/2026',
+    title: 'Tus datos, avisos y respaldos',
+    items: [
+      'La primera vez, la app pide tu nombre y teléfono para que salgan en cada presupuesto. Sin esos datos no se puede imprimir ni enviar.',
+      'Sin valuación DNRPA, el total se marca como incompleto en lugar de mostrar arancel y sellos en $0.',
+      'En el historial podés importar una copia JSON exportada antes, por ejemplo para pasar los presupuestos a otro celular.',
+      'La app carga más rápido.'
+    ]
+  },
+  {
+    version: 13,
+    date: '23/12/2026',
+    title: 'Encabezado en el celular',
+    items: [
+      'En el celular, los botones de arriba ya no tapan el nombre de la app.'
+    ]
+  }
+];

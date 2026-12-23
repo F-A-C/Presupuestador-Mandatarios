@@ -42,3 +42,16 @@ npm run build:css
 
 Sin ese paso, las clases nuevas no tienen estilo. La configuración (colores
 `brand`, fuente Inter) está en `tailwind.config.cjs`.
+
+## Versiones y novedades
+
+La versión de la app y sus novedades están en `novedades.js`. Para publicar
+una versión nueva, agregá una entrada al principio de la lista con el número
+siguiente y una lista corta de cambios. Con eso:
+
+- el número nuevo aparece arriba a la izquierda;
+- `service-worker.js` renueva la caché offline;
+- quien tenga la app abierta ve un aviso para actualizar;
+- al abrir la versión nueva se muestran sus novedades en pantalla completa.
+
+Tocando el número de versión se abren las novedades de todas las versiones.

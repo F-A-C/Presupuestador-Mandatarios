@@ -1763,6 +1763,178 @@
         .catch(() => showToast(`Ingresá la patente ${dominio} en el estimador.`, 'info'));
     }
 
+    // ---------- Versión, novedades y actualizaciones ----------
+    const APP_RELEASES = Array.isArray(window.APP_RELEASES) ? window.APP_RELEASES : [];
+    const APP_VERSION = APP_RELEASES.length ? Number(APP_RELEASES[0].version) : 0;
+    const SEEN_VERSION_KEY = 'gestoria_version_vista';
+    let pendingUpdateVersion = null;
+
+    function renderReleaseNotes(releases) {
+      const list = document.getElementById('release-notes-list');
+      list.innerHTML = '';
+      releases.forEach((release, index) => {
+        const card = document.createElement('section');
+        card.className = 'bg-white rounded-2xl border border-slate-200 shadow-sm p-5';
+
+        const head = document.createElement('div');
+        head.className = 'flex flex-wrap items-center gap-2';
+        const badge = document.createElement('span');
+        badge.className = `text-xs font-bold px-2 py-0.5 rounded-full ${index === 0 ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-700 border border-slate-200'}`;
+        badge.textContent = `v${release.version}`;
+        const date = document.createElement('span');
+        date.className = 'text-xs text-slate-400';
+        date.textContent = release.date || '';
+        head.append(badge, date);
+
+        const title = document.createElement('h3');
+        title.className = 'mt-2 text-base font-bold text-slate-900';
+        title.textContent = release.title || '';
+
+        const items = document.createElement('ul');
+        items.className = 'mt-2 space-y-2';
+        (release.items || []).forEach(text => {
+          const li = document.createElement('li');
+          li.className = 'flex gap-2 text-sm text-slate-700 leading-relaxed';
+          const icon = document.createElement('i');
+          icon.className = 'fa-solid fa-circle-check text-emerald-500 mt-1 text-xs shrink-0';
+          icon.setAttribute('aria-hidden', 'true');
+          const span = document.createElement('span');
+          span.textContent = text;
+          li.append(icon, span);
+          items.appendChild(li);
+        });
+
+        card.append(head, title, items);
+        list.appendChild(card);
+      });
+    }
+
+    // Sin argumento muestra todas las versiones. Con un número, solo las posteriores a esa
+    // versión (lo que cambió desde la última vez que se abrió la app).
+    function openReleaseNotes(sinceVersion) {
+      const onlyNew = Number.isFinite(sinceVersion);
+      const releases = onlyNew
+        ? APP_RELEASES.filter(release => Number(release.version) > sinceVersion)
+        : APP_RELEASES;
+      if (releases.length === 0) return;
+
+      document.getElementById('release-notes-kicker').textContent = onlyNew
+        ? `La app se actualizó a la versión v${APP_VERSION}`
+        : `Versión actual: v${APP_VERSION}`;
+      document.getElementById('release-notes-title').textContent = onlyNew
+        ? (releases.length === 1 ? 'Novedades de esta versión' : 'Novedades desde tu última visita')
+        : 'Novedades';
+      document.getElementById('release-notes-all-btn').classList.toggle('hidden', !onlyNew || releases.length === APP_RELEASES.length);
+      renderReleaseNotes(releases);
+
+      const modal = document.getElementById('release-notes-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      modal.querySelector('.overflow-y-auto').scrollTop = 0;
+    }
+
+    function closeReleaseNotes() {
+      const modal = document.getElementById('release-notes-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      markVersionSeen();
+    }
+
+    function markVersionSeen() {
+      try {
+        localStorage.setItem(SEEN_VERSION_KEY, String(APP_VERSION));
+      } catch (error) {
+        console.warn('No se pudo guardar la versión vista:', error);
+      }
+    }
+
+    // Al abrir una versión nueva por primera vez, muestra sus novedades en pantalla completa.
+    // A quien usa la app por primera vez no se le muestran: no tiene nada que comparar.
+    function showReleaseNotesIfUpdated() {
+      if (!APP_VERSION) return;
+      let seen = NaN;
+      let hasPreviousData = false;
+      try {
+        seen = Number(localStorage.getItem(SEEN_VERSION_KEY));
+        hasPreviousData = Object.values(STORAGE_KEYS).some(key => localStorage.getItem(key) !== null);
+      } catch (error) {
+        return;
+      }
+      if (!seen) {
+        if (hasPreviousData) {
+          openReleaseNotes(APP_VERSION - 1);
+        } else {
+          markVersionSeen();
+        }
+        return;
+      }
+      if (seen < APP_VERSION) openReleaseNotes(seen);
+    }
+
+    function askWorkerVersion(worker) {
+      return new Promise(resolve => {
+        if (!worker) return resolve(null);
+        const channel = new MessageChannel();
+        const timer = setTimeout(() => resolve(null), 3000);
+        channel.port1.onmessage = event => {
+          clearTimeout(timer);
+          resolve(Number(event.data && event.data.version) || null);
+        };
+        worker.postMessage({ type: 'GET_VERSION' }, [channel.port2]);
+      });
+    }
+
+    function showUpdateBanner() {
+      if (pendingUpdateVersion === null) return;
+      document.getElementById('update-banner-version').textContent =
+        pendingUpdateVersion ? `(v${pendingUpdateVersion})` : '';
+      const banner = document.getElementById('update-banner');
+      banner.classList.remove('hidden');
+      banner.classList.add('flex');
+    }
+
+    function dismissUpdateBanner() {
+      const banner = document.getElementById('update-banner');
+      banner.classList.add('hidden');
+      banner.classList.remove('flex');
+    }
+
+    function applyAppUpdate() {
+      try {
+        persistDraft();
+      } catch (error) {
+        console.warn('No se pudo guardar el borrador antes de actualizar:', error);
+      }
+      window.location.reload();
+    }
+
+    // El service worker nuevo se activa solo; la página abierta sigue con la versión
+    // anterior hasta recargarse, así que se avisa para que el usuario actualice.
+    function watchForAppUpdates(registration) {
+      let hadController = Boolean(navigator.serviceWorker.controller);
+      navigator.serviceWorker.addEventListener('controllerchange', async () => {
+        if (!hadController) {
+          hadController = true;
+          return;
+        }
+        const version = await askWorkerVersion(navigator.serviceWorker.controller);
+        if (version !== null && version <= APP_VERSION) return;
+        pendingUpdateVersion = version || 0;
+        showUpdateBanner();
+      });
+
+      const checkForUpdate = () => registration.update().catch(() => {});
+      setInterval(checkForUpdate, 30 * 60 * 1000);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState !== 'visible') return;
+        if (pendingUpdateVersion !== null) {
+          showUpdateBanner();
+        } else {
+          checkForUpdate();
+        }
+      });
+    }
+
     function openImportDialog() {
       const input = document.getElementById('import-json-file');
       input.value = '';
@@ -1957,6 +2129,10 @@
     window.exportDatabaseJSON = exportDatabaseJSON;
     window.openImportDialog = openImportDialog;
     window.copyDominioForEstimator = copyDominioForEstimator;
+    window.openReleaseNotes = () => openReleaseNotes();
+    window.closeReleaseNotes = closeReleaseNotes;
+    window.applyAppUpdate = applyAppUpdate;
+    window.dismissUpdateBanner = dismissUpdateBanner;
     window.importDatabaseJSON = importDatabaseJSON;
     window.exportDatabaseCSV = exportDatabaseCSV;
     window.changeHistoryPage = changeHistoryPage;
@@ -2041,14 +2217,25 @@
       renderRecentBudgetsBar();
       renderHistoryTable();
       updateBadgeCount();
+      document.getElementById('app-version-label').textContent = APP_VERSION ? `v${APP_VERSION}` : 'v–';
       if (!isConfigComplete()) openConfigModal(true);
+      showReleaseNotesIfUpdated();
       if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('./service-worker.js').catch(error => {
+        navigator.serviceWorker.register('./service-worker.js', { updateViaCache: 'none' }).then(watchForAppUpdates).catch(error => {
           console.warn('No se pudo instalar el Service Worker:', error);
         });
       }
     };
 
+
+    // Con las novedades abiertas, Escape las cierra a ellas primero (están por encima).
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      const notes = document.getElementById('release-notes-modal');
+      if (!notes || notes.classList.contains('hidden')) return;
+      event.stopImmediatePropagation();
+      closeReleaseNotes();
+    }, true);
 
     // Cerrar el modal abierto con Escape.
     document.addEventListener('keydown', (event) => {
