@@ -92,6 +92,10 @@
       max-height: 92dvh;
       overscroll-behavior: contain;
     }
+    /* Íconos centrados en los botones del encabezado */
+    header button {
+      justify-content: center;
+    }
     /* Objetivos táctiles de al menos 44px en pantallas táctiles */
     @media (pointer: coarse) {
       header button,
