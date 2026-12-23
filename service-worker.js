@@ -9,6 +9,7 @@ const APP_SHELL = [
   './index.html',
   './app.js',
   './novedades.js',
+  './tramites.js',
   './styles.css',
   './tailwind.css',
   './registros-seccionales.json',

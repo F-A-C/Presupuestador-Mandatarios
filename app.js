@@ -107,6 +107,158 @@
       ]
     };
 
+    // ---------- Catálogo de trámites (tramites.js) ----------
+    const TRAMITES = Array.isArray(window.TRAMITES) ? window.TRAMITES : [];
+    const TRAMITE_GROUPS = Array.isArray(window.TRAMITE_GROUPS) ? window.TRAMITE_GROUPS : [];
+    const TRAMITES_BY_KEY = Object.fromEntries(TRAMITES.map(tramite => [tramite.key, tramite]));
+
+    // Costos iniciales por perfil. Son estimados: el usuario los ajusta en cada presupuesto.
+    // `porcentual` cobra arancel DNRPA y sellos DGR sobre la valuación.
+    const COST_PROFILES = {
+      porcentual: { porcentual: true, forms: 38500, f12: 26000, acor: 9500, honorario: 75000 },
+      fijo: { forms: 22000, f12: 0, acor: 0, honorario: 35000 },
+      verificacion: { forms: 22000, f12: 26000, acor: 0, honorario: 45000 },
+      baja: { forms: 22000, f12: 26000, acor: 9500, honorario: 45000 },
+      informe: { forms: 14500, f12: 0, acor: 0, honorario: 25000 },
+      denuncia_venta: { forms: 28000, f12: 0, acor: 0, honorario: 45000 },
+      duplicado: { forms: 22000, f12: 0, acor: 0, honorario: 35000 }
+    };
+
+    // Documentación por perfil, para los trámites que no tienen lista propia en PROCEDURE_DOCUMENTS.
+    const DOC = (id, name) => ({ id, name, default: false });
+    const DOC_F12 = DOC('doc_f12', 'Verificación Policial F-12 (Vigente 150 días)');
+    const DOC_TITULAR = [
+      DOC('doc_dni_titular', 'DNI del titular o solicitante'),
+      DOC('doc_cuil_titular', 'Constancia de CUIL / CUIT'),
+      DOC('doc_titulo', 'Título del automotor'),
+      DOC('doc_cedula', 'Cédula de identificación del vehículo'),
+      DOC('doc_solicitud', 'Solicitud Tipo del trámite firmada')
+    ];
+    const DOC_PROFILES = {
+      titular: DOC_TITULAR,
+      titular_f12: [...DOC_TITULAR, DOC_F12],
+      sociedad: [
+        DOC('doc_sef', 'Constancia de la sociedad en formación'),
+        DOC('doc_dni_socios', 'DNI de los socios o del representante'),
+        DOC('doc_solicitud', 'Solicitud Tipo del trámite firmada')
+      ],
+      inicial: [
+        DOC('doc_factura', 'Factura de compra o acta de subasta'),
+        DOC('doc_cert_fab', 'Certificado de fabricación o de importación'),
+        DOC('doc_01', 'Solicitud Tipo 01 firmada'),
+        DOC('doc_dni', 'DNI del adquirente'),
+        DOC('doc_cuil', 'Constancia de CUIL / CUIT del adquirente')
+      ],
+      prenda: [
+        DOC('doc_contrato_prenda', 'Contrato de prenda / Solicitud Tipo firmada'),
+        DOC('doc_dni_partes', 'DNI del deudor y del acreedor'),
+        DOC('doc_cuil_partes', 'Constancia de CUIL / CUIT de las partes'),
+        DOC('doc_titulo', 'Título del automotor')
+      ],
+      leasing: [
+        DOC('doc_contrato_leasing', 'Contrato de leasing'),
+        DOC('doc_dni_partes', 'DNI / CUIT del dador y del tomador'),
+        DOC('doc_titulo', 'Título del automotor'),
+        DOC('doc_solicitud', 'Solicitud Tipo del trámite firmada')
+      ],
+      baja: [
+        DOC('doc_titulo', 'Título de Propiedad original'),
+        DOC('doc_cedulas', 'Todas las cédulas emitidas'),
+        DOC('doc_chapas', 'Placas metálicas de identificación (Chapas)'),
+        DOC('doc_f04', 'Solicitud Tipo 04 firmada'),
+        DOC('doc_dni_titular', 'DNI del titular'),
+        DOC_F12
+      ],
+      motor: [
+        DOC('doc_origen', 'Factura o certificado de origen del motor, carrocería o chasis'),
+        DOC_F12,
+        DOC('doc_titulo', 'Título del automotor'),
+        DOC('doc_cedula', 'Cédula de identificación del vehículo'),
+        DOC('doc_dni_titular', 'DNI del titular'),
+        DOC('doc_solicitud', 'Solicitud Tipo del trámite firmada')
+      ],
+      placa: [
+        DOC('doc_denuncia', 'Denuncia policial de robo o pérdida (si corresponde)'),
+        DOC('doc_dni_titular', 'DNI del titular'),
+        DOC('doc_cedula', 'Cédula de identificación del vehículo'),
+        DOC_F12,
+        DOC('doc_solicitud', 'Solicitud Tipo del trámite firmada')
+      ],
+      denuncia: [
+        DOC('doc_denuncia', 'Denuncia policial'),
+        DOC('doc_dni_titular', 'DNI del titular'),
+        DOC('doc_titulo_cedula', 'Título y cédula (si los tiene)'),
+        DOC('doc_solicitud', 'Solicitud Tipo del trámite firmada')
+      ],
+      informe: [
+        DOC('doc_solicitud_informe', 'Solicitud Tipo de informe o certificado'),
+        DOC('doc_dni_solicitante', 'DNI del solicitante'),
+        DOC('doc_datos_consulta', 'Dominio o datos de la persona a consultar')
+      ],
+      judicial: [
+        DOC('doc_oficio', 'Oficio judicial'),
+        DOC('doc_dni_presentante', 'DNI del presentante'),
+        DOC('doc_solicitud', 'Solicitud Tipo del trámite firmada')
+      ]
+    };
+
+    function getProcedure(key) {
+      return TRAMITES_BY_KEY[key] || TRAMITES_BY_KEY.transferencia || {
+        key: 'transferencia', costs: 'porcentual', needsDominio: true, needsVehicle: true
+      };
+    }
+
+    function getProcedureDocuments(key) {
+      if (PROCEDURE_DOCUMENTS[key]) return PROCEDURE_DOCUMENTS[key];
+      const tramite = TRAMITES_BY_KEY[key];
+      return (tramite && DOC_PROFILES[tramite.docs]) || PROCEDURE_DOCUMENTS.transferencia;
+    }
+
+    function getCostProfile(key) {
+      return COST_PROFILES[getProcedure(key).costs] || COST_PROFILES.porcentual;
+    }
+
+    function getDnrpaRateForOrigin(origin) {
+      if (origin === 'importado') return 2.0;
+      if (origin === 'nacional') return 1.5;
+      return 1.0;
+    }
+
+    // Carga en el formulario los costos iniciales del trámite elegido.
+    function applyProcedureCosts(key) {
+      const profile = getCostProfile(key);
+      const origin = document.getElementById('vehicle-origin').value;
+      document.getElementById('tax-dnrpa-rate').value = profile.porcentual ? getDnrpaRateForOrigin(origin) : 0;
+      document.getElementById('tax-dgr-rate').value = profile.porcentual ? 1.5 : 0;
+      document.getElementById('cost-forms-fixed').value = profile.forms;
+      document.getElementById('cost-f12-verif').value = profile.f12;
+      document.getElementById('cost-acor-tax').value = profile.acor;
+      document.getElementById('honorario-base').value = profile.honorario;
+    }
+
+    // Arma el selector de trámites (y el filtro del historial) agrupado por tema.
+    function populateProcedureSelects() {
+      const fill = (select, firstOption) => {
+        const current = select.value;
+        select.innerHTML = '';
+        if (firstOption) select.appendChild(firstOption);
+        TRAMITE_GROUPS.forEach(groupName => {
+          const items = TRAMITES.filter(tramite => tramite.group === groupName);
+          if (!items.length) return;
+          const group = document.createElement('optgroup');
+          group.label = groupName;
+          items.forEach(tramite => group.appendChild(new Option(tramite.label, tramite.key)));
+          select.appendChild(group);
+        });
+        if (current && [...select.options].some(option => option.value === current)) select.value = current;
+      };
+      if (!TRAMITES.length) return;
+      const procedureSelect = document.getElementById('procedure-type');
+      fill(procedureSelect);
+      if (!procedureSelect.value) procedureSelect.value = 'transferencia';
+      fill(document.getElementById('filter-procedure'), new Option('Todos los trámites', 'all', true, true));
+    }
+
     let budgetDatabase = [];
 
     function loadStoredAppData() {
@@ -208,13 +360,20 @@
       if (!data.clientDni || data.clientDni === '-') errors.push('DNI/CUIT');
       if (!data.clientProvince) errors.push('provincia');
       if (!data.clientCity) errors.push('localidad/municipio');
-      if (!Number.isInteger(Number(data.vehicleYear)) ||
-          Number(data.vehicleYear) < 1900 ||
-          Number(data.vehicleYear) > getMaxVehicleYear()) errors.push('año/modelo');
-      if (!data.vehicleType) errors.push('tipo de vehículo');
-      if (!data.vehicleDominio || data.vehicleDominio === 'SIN DOM') errors.push('dominio del vehículo');
-      if (!data.vehicleModel || data.vehicleModel === 'Vehículo sin especificar') errors.push('modelo del vehículo');
-      if (!data.vehicleValuation || data.vehicleValuation <= 0) errors.push('valuación');
+      // Algunos trámites no llevan patente (0 km) o no son sobre un vehículo (informes nominales,
+      // anotaciones personales); la valuación solo hace falta si hay arancel o sellos porcentuales.
+      const tramite = getProcedure(data.procedureKey);
+      if (tramite.needsVehicle !== false) {
+        if (!Number.isInteger(Number(data.vehicleYear)) ||
+            Number(data.vehicleYear) < 1900 ||
+            Number(data.vehicleYear) > getMaxVehicleYear()) errors.push('año/modelo');
+        if (!data.vehicleType) errors.push('tipo de vehículo');
+        if (tramite.needsDominio !== false &&
+            (!data.vehicleDominio || data.vehicleDominio === 'SIN DOM')) errors.push('dominio del vehículo');
+        if (!data.vehicleModel || data.vehicleModel === 'Vehículo sin especificar') errors.push('modelo del vehículo');
+      }
+      const needsValuation = Number(data.dnrpaRate) > 0 || Number(data.dgrRate) > 0;
+      if (needsValuation && (!data.vehicleValuation || data.vehicleValuation <= 0)) errors.push('valuación');
       const email = String(data.clientEmail || '').trim();
       if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push('email válido');
       return errors;
@@ -303,6 +462,12 @@
       }, 1200);
     }
 
+    // Montos del presupuesto que también se guardan en el borrador.
+    const DRAFT_COST_FIELDS = [
+      'tax-dnrpa-rate', 'tax-dgr-rate', 'cost-forms-fixed', 'cost-f12-verif', 'cost-acor-tax',
+      'honorario-base', 'honorario-complexity', 'anticipo-type'
+    ];
+
     function persistDraft() {
       try {
         const draftKey = STORAGE_KEYS.draft;
@@ -310,13 +475,15 @@
           'client-name', 'client-dni', 'client-phone', 'client-email',
           'client-province', 'client-city',
           'client-seccional', 'procedure-type', 'vehicle-dominio', 'vehicle-model',
-          'vehicle-year', 'vehicle-type', 'vehicle-origin', 'vehicle-valuation'
+          'vehicle-year', 'vehicle-type', 'vehicle-origin', 'vehicle-valuation',
+          ...DRAFT_COST_FIELDS
         ];
         const draft = {};
         fields.forEach(id => {
           const element = document.getElementById(id);
           if (element) draft[id] = element.value;
         });
+        draft.docStatus = { ...currentDocStatus };
         localStorage.setItem(draftKey, JSON.stringify(draft));
       } catch (error) {
         console.warn('No se pudo guardar el borrador local:', error);
@@ -576,10 +743,26 @@
         const province = draft['client-province'] || '';
         const selectedLocality = draft['client-city'] || '';
         const selectedSeccional = draft['client-seccional'] || '';
-        Object.entries(draft).filter(([id]) => id !== 'client-city' && id !== 'client-seccional').forEach(([id, value]) => {
-          const element = document.getElementById(id);
-          if (element) element.value = value;
-        });
+        Object.entries(draft)
+          .filter(([id]) => id !== 'client-city' && id !== 'client-seccional' && id !== 'docStatus')
+          .forEach(([id, value]) => {
+            const element = document.getElementById(id);
+            if (element && typeof value === 'string') element.value = value;
+          });
+
+        // La lista de documentos y los montos dependen del trámite del borrador.
+        const procedure = document.getElementById('procedure-type').value;
+        initChecklist(procedure);
+        if (draft.docStatus && typeof draft.docStatus === 'object') {
+          Object.entries(draft.docStatus).forEach(([docId, state]) => {
+            if (Object.prototype.hasOwnProperty.call(currentDocStatus, docId) &&
+                ['recibido', 'pendiente', 'no_aplica'].includes(state)) {
+              setDocState(docId, state);
+            }
+          });
+        }
+        // Los borradores de versiones anteriores no guardaban los montos.
+        if (!DRAFT_COST_FIELDS.some(id => id in draft)) applyProcedureCosts(procedure);
         if (province) {
           await loadLocalities(province, selectedLocality);
         } else if (selectedLocality) {
@@ -604,7 +787,7 @@
       }
 
       const checklistItems = [];
-      const docs = PROCEDURE_DOCUMENTS[data.procedureKey] || PROCEDURE_DOCUMENTS.transferencia;
+      const docs = getProcedureDocuments(data.procedureKey);
       docs.forEach(d => {
         checklistItems.push({
           id: d.id,
@@ -849,7 +1032,7 @@
       container.innerHTML = '';
       currentDocStatus = {};
 
-      const docs = PROCEDURE_DOCUMENTS[procedureKey] || PROCEDURE_DOCUMENTS.transferencia;
+      const docs = getProcedureDocuments(procedureKey);
 
       docs.forEach(item => {
         currentDocStatus[item.id] = item.default ? 'recibido' : 'pendiente';
@@ -911,59 +1094,23 @@
     function onProcedureChange() {
       const procedure = document.getElementById('procedure-type').value;
       initChecklist(procedure);
-
-      if (procedure === 'informe_dominio' || procedure === 'duplicado_cedula' || procedure === 'denuncia_venta') {
-        document.getElementById('tax-dnrpa-rate').value = 0;
-        document.getElementById('tax-dgr-rate').value = 0;
-        document.getElementById('cost-f12-verif').value = 0;
-        document.getElementById('cost-acor-tax').value = 0;
-        if (procedure === 'informe_dominio') {
-          document.getElementById('cost-forms-fixed').value = 14500;
-          document.getElementById('honorario-base').value = 25000;
-        } else if (procedure === 'denuncia_venta') {
-          document.getElementById('cost-forms-fixed').value = 28000;
-          document.getElementById('honorario-base').value = 45000;
-        } else {
-          document.getElementById('cost-forms-fixed').value = 22000;
-          document.getElementById('honorario-base').value = 35000;
-        }
-      } else {
-        const origin = document.getElementById('vehicle-origin').value;
-        document.getElementById('tax-dnrpa-rate').value = origin === 'importado' ? 2.0 : 1.5;
-        document.getElementById('tax-dgr-rate').value = 1.5;
-        document.getElementById('cost-forms-fixed').value = 38500;
-        document.getElementById('cost-f12-verif').value = 26000;
-        document.getElementById('cost-acor-tax').value = 9500;
-        document.getElementById('honorario-base').value = 75000;
-      }
-
+      applyProcedureCosts(procedure);
       triggerFormUpdate();
     }
 
     function onOriginChange() {
       const origin = document.getElementById('vehicle-origin').value;
-      const proc = document.getElementById('procedure-type').value;
-      if (proc === 'transferencia' || proc === 'inscripcion_inicial') {
-        if (origin === 'importado') {
-          document.getElementById('tax-dnrpa-rate').value = 2.0;
-        } else if (origin === 'nacional') {
-          document.getElementById('tax-dnrpa-rate').value = 1.5;
-        } else {
-          document.getElementById('tax-dnrpa-rate').value = 1.0;
-        }
+      const procedure = document.getElementById('procedure-type').value;
+      if (getCostProfile(procedure).porcentual) {
+        document.getElementById('tax-dnrpa-rate').value = getDnrpaRateForOrigin(origin);
       }
       triggerFormUpdate();
     }
 
     function resetTariffsToDefault() {
-      document.getElementById('tax-dnrpa-rate').value = 1.5;
-      document.getElementById('tax-dgr-rate').value = 1.5;
-      document.getElementById('cost-forms-fixed').value = 38500;
-      document.getElementById('cost-f12-verif').value = 26000;
-      document.getElementById('cost-acor-tax').value = 9500;
-      document.getElementById('honorario-base').value = 75000;
+      applyProcedureCosts(document.getElementById('procedure-type').value);
       document.getElementById('honorario-complexity').value = "1.0";
-      showToast("Valores restablecidos por defecto.", "info");
+      showToast("Valores del trámite restablecidos.", "info");
       triggerFormUpdate();
     }
 
@@ -1093,7 +1240,7 @@
 
       const previewDocSummary = document.getElementById('preview-doc-summary');
       previewDocSummary.innerHTML = '';
-      const docs = PROCEDURE_DOCUMENTS[procedureKey] || PROCEDURE_DOCUMENTS.transferencia;
+      const docs = getProcedureDocuments(procedureKey);
 
       let pendings = [];
       docs.forEach(doc => {
@@ -1282,18 +1429,8 @@
     let historyPage = 1;
     const HISTORY_PAGE_SIZE = 10;
 
-    const PROCEDURE_LABELS = {
-      transferencia: 'Transferencia',
-      inscripcion_inicial: 'Inscripción inicial',
-      denuncia_venta: 'Denuncia de venta',
-      informe_dominio: 'Informe de dominio',
-      duplicado_cedula: 'Duplicado',
-      baja_unidad: 'Baja del automotor',
-      cambio_radicacion: 'Cambio de radicación'
-    };
-
     function getProcedureLabel(key) {
-      return PROCEDURE_LABELS[key] || String(key || '').replaceAll('_', ' ');
+      return (TRAMITES_BY_KEY[key] && TRAMITES_BY_KEY[key].label) || String(key || '').replaceAll('_', ' ');
     }
 
     // Minúsculas, sin acentos ni espacios: «AF482LK» encuentra «AF 482 LK» y «Gómez» encuentra «gomez».
@@ -1556,7 +1693,7 @@
 
     function buildWhatsAppText(data) {
       let pendingDocs = [];
-      const docs = PROCEDURE_DOCUMENTS[data.procedureKey] || PROCEDURE_DOCUMENTS.transferencia;
+      const docs = getProcedureDocuments(data.procedureKey);
       docs.forEach(d => {
         if (currentDocStatus[d.id] === 'pendiente') pendingDocs.push(d.name);
       });
@@ -1619,7 +1756,7 @@
         clientPhone: b.client.phone,
         clientCity: b.client.city,
         clientProvince: b.client.province || '',
-        procedureText: b.procedure.replace('_', ' ').toUpperCase(),
+        procedureText: b.procedureName || getProcedureLabel(b.procedure),
         procedureKey: b.procedure,
         vehicleModel: b.vehicle.model,
         vehicleYear: b.vehicle.year,
@@ -2201,6 +2338,7 @@
 
     // Initialize application on window load
     window.onload = function() {
+      populateProcedureSelects();
       loadStoredAppData();
       populateVehicleYearOptions();
       initChecklist("transferencia");

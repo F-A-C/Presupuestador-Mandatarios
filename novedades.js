@@ -9,6 +9,17 @@
 // JavaScript simple (sin import/export).
 self.APP_RELEASES = [
   {
+    version: 17,
+    date: '23/12/2026',
+    title: 'Todos los trámites del DNRPA',
+    items: [
+      'El selector de trámites ahora incluye los trámites de la lista «Iniciar Trámite Online» del DNRPA, ordenados en grupos: prendas, leasing, bajas, motor y carrocería, cédulas y placas, informes, medidas judiciales y más.',
+      'Cada trámite trae su lista de documentos y valores iniciales de aranceles y honorarios. Son estimados: revisalos y ajustalos en cada presupuesto.',
+      'Los trámites que no llevan patente o vehículo (como los informes nominales) ya no la piden, y la valuación solo se pide cuando hay arancel o sellos porcentuales.',
+      'El filtro del historial también tiene todos los trámites.'
+    ]
+  },
+  {
     version: 16,
     date: '23/12/2026',
     title: 'Número de versión y novedades',

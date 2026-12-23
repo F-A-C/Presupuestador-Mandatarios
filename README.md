@@ -29,6 +29,14 @@ el directorio público de la DNRPA. La fuente y la fecha de consulta están
 incluidas en `registros-seccionales.json`; el archivo también se guarda en la
 caché offline de la aplicación. En CABA, donde el directorio agrupa las oficinas
 bajo «CABA», se muestran esos registros para cualquiera de sus localidades.
+## Trámites
+
+La lista de trámites está en `tramites.js`, tomada de «Iniciar Trámite Online»
+del DNRPA. Cada trámite tiene un perfil de costos iniciales (`COST_PROFILES` en
+`app.js`) y uno de documentación (`DOC_PROFILES`). Los montos son estimados y se
+editan en cada presupuesto. No cambies el `key` de un trámite existente: lo usan
+los presupuestos guardados.
+
 ## Estilos (Tailwind)
 
 Los estilos de Tailwind ya vienen generados en `tailwind.css`, así la app no
