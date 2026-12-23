@@ -1746,6 +1746,23 @@
       };
     }
 
+    // El estimador del DNRPA no se puede abrir con la patente cargada (pide captcha),
+    // así que se copia la patente sin espacios ni guiones para pegarla allá.
+    function copyDominioForEstimator() {
+      const dominio = document.getElementById('vehicle-dominio').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (!dominio) {
+        showToast('Cargá la patente para copiarla y pegarla en el estimador.', 'info');
+        return;
+      }
+      if (!navigator.clipboard) {
+        showToast(`Ingresá la patente ${dominio} en el estimador.`, 'info');
+        return;
+      }
+      navigator.clipboard.writeText(dominio)
+        .then(() => showToast(`Patente ${dominio} copiada: pegala en el estimador del DNRPA.`, 'success'))
+        .catch(() => showToast(`Ingresá la patente ${dominio} en el estimador.`, 'info'));
+    }
+
     function openImportDialog() {
       const input = document.getElementById('import-json-file');
       input.value = '';
@@ -1939,6 +1956,7 @@
     window.saveConfigSettings = saveConfigSettings;
     window.exportDatabaseJSON = exportDatabaseJSON;
     window.openImportDialog = openImportDialog;
+    window.copyDominioForEstimator = copyDominioForEstimator;
     window.importDatabaseJSON = importDatabaseJSON;
     window.exportDatabaseCSV = exportDatabaseCSV;
     window.changeHistoryPage = changeHistoryPage;
