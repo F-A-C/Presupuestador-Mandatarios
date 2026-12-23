@@ -29,3 +29,16 @@ el directorio público de la DNRPA. La fuente y la fecha de consulta están
 incluidas en `registros-seccionales.json`; el archivo también se guarda en la
 caché offline de la aplicación. En CABA, donde el directorio agrupa las oficinas
 bajo «CABA», se muestran esos registros para cualquiera de sus localidades.
+## Estilos (Tailwind)
+
+Los estilos de Tailwind ya vienen generados en `tailwind.css`, así la app no
+descarga ni ejecuta Tailwind en cada visita. Si agregás o cambiás clases en
+`index.html` o `app.js`, regenerá el archivo (requiere Node.js):
+
+```
+npm install
+npm run build:css
+```
+
+Sin ese paso, las clases nuevas no tienen estilo. La configuración (colores
+`brand`, fuente Inter) está en `tailwind.config.cjs`.

@@ -1,10 +1,10 @@
-const CACHE_NAME = 'gestorauto-v13';
+const CACHE_NAME = 'gestorauto-v14';
 const APP_SHELL = [
   './',
   './index.html',
   './app.js',
   './styles.css',
-  './tailwind-config.js',
+  './tailwind.css',
   './registros-seccionales.json',
   './manifest.webmanifest',
   './icon.svg',

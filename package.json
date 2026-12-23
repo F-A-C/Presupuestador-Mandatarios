@@ -1,0 +1,11 @@
+{
+  "name": "presupuestador-mandatarios",
+  "private": true,
+  "description": "Genera los estilos de la app. Correr `npm run build:css` después de cambiar clases en index.html o app.js.",
+  "scripts": {
+    "build:css": "tailwindcss -c tailwind.config.cjs -i tailwind.input.css -o tailwind.css --minify"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
+  }
+}

@@ -1,4 +1,6 @@
-tailwind.config = {
+/** Configuración de Tailwind. Al cambiar clases en index.html o app.js, regenerar tailwind.css con `npm run build:css`. */
+module.exports = {
+  content: ['./index.html', './app.js'],
   darkMode: 'class',
   theme: {
     extend: {
