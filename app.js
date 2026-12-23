@@ -1,12 +1,44 @@
     // Mandatario Configuration
+    // Datos del mandatario: empiezan vacíos y se piden la primera vez que se abre la app.
     const GESTOR_CONFIG = {
-      studioName: "GESTORÍA AUTOMOTOR CORRIENTES",
-      gestorName: "Dra. María Laura Benítez",
-      matricula: "Matr. DNRPA Nº 48.912",
-      phone: "3794-223344",
-      email: "contacto@gestoriacorrientes.com",
-      address: "Junín 1420, Corrientes Capital"
+      studioName: "",
+      gestorName: "",
+      matricula: "",
+      phone: "",
+      email: "",
+      address: ""
     };
+
+    // Valores de ejemplo de versiones anteriores. Si siguen guardados, se descartan
+    // para que no salgan impresos como si fueran datos reales.
+    const SAMPLE_CONFIG_VALUES = {
+      studioName: ["GESTORÍA AUTOMOTOR CORRIENTES"],
+      gestorName: ["DRA. MARÍA LAURA BENÍTEZ"],
+      matricula: ["MATR. DNRPA Nº 48.912", "MATR. M.N. 48.912"],
+      phone: ["3794-223344"],
+      email: ["CONTACTO@GESTORIACORRIENTES.COM"],
+      address: ["JUNÍN 1420, CORRIENTES CAPITAL", "CALLE JUNÍN 1420, CORRIENTES CAPITAL"]
+    };
+
+    function clearSampleConfigValues() {
+      Object.entries(SAMPLE_CONFIG_VALUES).forEach(([field, samples]) => {
+        const value = String(GESTOR_CONFIG[field] || '').trim().toUpperCase();
+        if (samples.includes(value)) GESTOR_CONFIG[field] = '';
+      });
+    }
+
+    function isConfigComplete() {
+      return Boolean(String(GESTOR_CONFIG.gestorName || '').trim() &&
+        String(GESTOR_CONFIG.phone || '').trim());
+    }
+
+    // Antes de imprimir o enviar un presupuesto, pide los datos del mandatario si faltan.
+    function ensureConfigComplete() {
+      if (isConfigComplete()) return true;
+      showToast('Antes de enviar o imprimir, cargá tu nombre y teléfono.', 'error');
+      openConfigModal(true);
+      return false;
+    }
 
     const STORAGE_KEYS = {
       budgets: 'gestoria_presupuestos_v2',
@@ -83,6 +115,7 @@
         if (storedConfig && typeof storedConfig === 'object') {
           Object.assign(GESTOR_CONFIG, storedConfig);
         }
+        clearSampleConfigValues();
 
         migrateLegacyUserKey(STORAGE_KEYS.budgets);
         const budgetKey = STORAGE_KEYS.budgets;
@@ -986,9 +1019,41 @@
         mobileTotalEl.textContent = `$${formatCurrency(totalGeneral)}`;
       }
 
-      document.getElementById('preview-company-name').textContent = GESTOR_CONFIG.studioName;
-      document.getElementById('preview-mandatario-info').textContent = `${GESTOR_CONFIG.gestorName} • ${GESTOR_CONFIG.matricula}`;
-      document.getElementById('preview-phone').textContent = GESTOR_CONFIG.phone;
+      // Sin valuación, el arancel y los sellos dan $0: el total queda marcado como incompleto.
+      const valuationMissing = vehicleValuation <= 0 && (dnrpaRate > 0 || dgrRate > 0);
+      const kpiTotalEl = document.getElementById('kpi-total-general');
+      kpiTotalEl.classList.toggle('text-emerald-600', !valuationMissing);
+      kpiTotalEl.classList.toggle('text-amber-600', valuationMissing);
+      document.getElementById('kpi-total-label').textContent =
+        valuationMissing ? 'Total incompleto' : 'Total General';
+      if (mobileTotalEl) {
+        mobileTotalEl.classList.toggle('text-emerald-400', !valuationMissing);
+        mobileTotalEl.classList.toggle('text-amber-300', valuationMissing);
+      }
+      const mobileLabelEl = document.getElementById('mobile-total-label');
+      if (mobileLabelEl) {
+        mobileLabelEl.textContent = valuationMissing ? 'Falta valuación' : 'Total Estimado';
+        mobileLabelEl.classList.toggle('text-amber-300', valuationMissing);
+        mobileLabelEl.classList.toggle('text-slate-400', !valuationMissing);
+      }
+      document.getElementById('valuation-missing-warning').classList.toggle('hidden', !valuationMissing);
+
+      const configComplete = isConfigComplete();
+      document.getElementById('preview-company-name').textContent =
+        GESTOR_CONFIG.studioName || GESTOR_CONFIG.gestorName || 'Tu estudio';
+      const mandatarioInfo = document.getElementById('preview-mandatario-info');
+      // Sin nombre de estudio, el nombre del mandatario ya va como título y no se repite.
+      const mandatarioParts = GESTOR_CONFIG.studioName
+        ? [GESTOR_CONFIG.gestorName, GESTOR_CONFIG.matricula]
+        : [GESTOR_CONFIG.matricula || 'Mandatario del Automotor'];
+      mandatarioInfo.textContent = configComplete
+        ? mandatarioParts.filter(Boolean).join(' • ')
+        : 'Faltan tus datos: tocá el engranaje para cargarlos';
+      mandatarioInfo.classList.toggle('text-amber-700', !configComplete);
+      mandatarioInfo.classList.toggle('text-slate-500', configComplete);
+      document.getElementById('preview-contact-line').textContent =
+        [GESTOR_CONFIG.address, GESTOR_CONFIG.phone ? `Contacto: ${GESTOR_CONFIG.phone}` : '']
+          .filter(Boolean).join(' • ');
 
       document.getElementById('preview-budget-id').textContent = `#${activeBudgetId}`;
       const now = new Date();
@@ -1008,10 +1073,12 @@
       document.getElementById('preview-origin-badge').textContent = `${vehicleOrigin.toUpperCase()} (${dnrpaRate}%)`;
 
       document.getElementById('prev-dnrpa-rate').textContent = dnrpaRate.toFixed(1);
-      document.getElementById('prev-dnrpa-amt').textContent = `$${formatCurrency(dnrpaAmt)}`;
+      document.getElementById('prev-dnrpa-amt').textContent =
+        valuationMissing && dnrpaRate > 0 ? 'Falta valuación' : `$${formatCurrency(dnrpaAmt)}`;
 
       document.getElementById('prev-dgr-rate').textContent = dgrRate.toFixed(1);
-      document.getElementById('prev-dgr-amt').textContent = `$${formatCurrency(dgrAmt)}`;
+      document.getElementById('prev-dgr-amt').textContent =
+        valuationMissing && dgrRate > 0 ? 'Falta valuación' : `$${formatCurrency(dgrAmt)}`;
 
       document.getElementById('prev-forms-amt').textContent = `$${formatCurrency(costFormsFixed)}`;
       document.getElementById('prev-verif-amt').textContent = `$${formatCurrency(costF12)}`;
@@ -1020,7 +1087,9 @@
       document.getElementById('prev-subtotal-registral').textContent = `$${formatCurrency(subtotalRegistral)}`;
       document.getElementById('prev-honorarios-amt').textContent = `$${formatCurrency(honorariosTotal)}`;
       document.getElementById('prev-total-general').textContent = `$${formatCurrency(totalGeneral)}`;
-      document.getElementById('prev-anticipo-label').textContent = anticipoLabel;
+      document.getElementById('prev-anticipo-label').textContent = valuationMissing
+        ? 'Falta la valuación: no incluye arancel ni sellos'
+        : anticipoLabel;
 
       const previewDocSummary = document.getElementById('preview-doc-summary');
       previewDocSummary.innerHTML = '';
@@ -1168,6 +1237,7 @@
     }
 
     function executeDocumentExport(targetAction) {
+      if (!ensureConfigComplete()) return;
       updateDocExportPreview();
 
       // Always auto-save whenever user outputs or downloads
@@ -1519,6 +1589,7 @@
     }
 
     function sendViaWhatsApp() {
+      if (!ensureConfigComplete()) return;
       // Automatically save before sending
       saveCurrentBudget(true);
 
@@ -1539,6 +1610,7 @@
     }
 
     function sendDatabaseWhatsApp(id) {
+      if (!ensureConfigComplete()) return;
       const b = budgetDatabase.find(x => x.id === id);
       if (!b) return;
 
@@ -1574,6 +1646,7 @@
     }
 
     function sendViaEmail() {
+      if (!ensureConfigComplete()) return;
       saveCurrentBudget(true);
       const data = recalcAndRender();
       const email = document.getElementById('client-email').value;
@@ -1584,6 +1657,7 @@
     }
 
     async function copyFormattedText() {
+      if (!ensureConfigComplete()) return;
       saveCurrentBudget(true);
       const data = recalcAndRender();
       const text = buildWhatsAppText(data);
@@ -1626,7 +1700,125 @@
       showToast("Copia de seguridad descargada en JSON.", "success");
     }
 
-    function openConfigModal() {
+    const BUDGET_STATUSES = ['Pendiente', 'Aceptado', 'Finalizado', 'Cancelado'];
+    const BUDGET_ID_PATTERN = /^[A-Za-z0-9_-]{1,40}$/;
+
+    // Convierte un presupuesto leído de un archivo en uno seguro para mostrar y guardar.
+    // Devuelve null si le faltan datos esenciales.
+    function sanitizeImportedBudget(raw) {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+      const id = String(raw.id ?? '');
+      if (!BUDGET_ID_PATTERN.test(id)) return null;
+      const isObject = value => value && typeof value === 'object' && !Array.isArray(value);
+      if (!isObject(raw.client) || !isObject(raw.vehicle) || !isObject(raw.costs)) return null;
+
+      const text = value => (value === null || value === undefined) ? '' : String(value).slice(0, 300);
+      const num = value => {
+        const n = Number(value);
+        return Number.isFinite(n) ? n : 0;
+      };
+      const objectWith = (source, textKeys, numberKeys = []) => {
+        const out = {};
+        textKeys.forEach(key => { out[key] = text(source[key]); });
+        numberKeys.forEach(key => { out[key] = num(source[key]); });
+        return out;
+      };
+
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(String(raw.date)) ? String(raw.date) : '';
+      const updatedAt = Number.isNaN(Date.parse(raw.updatedAt)) ? (date ? `${date}T00:00:00.000Z` : '') : String(raw.updatedAt);
+
+      return {
+        id,
+        date,
+        updatedAt,
+        status: BUDGET_STATUSES.includes(raw.status) ? raw.status : 'Pendiente',
+        client: objectWith(raw.client, ['name', 'dni', 'phone', 'email', 'city', 'province', 'seccional']),
+        vehicle: objectWith(raw.vehicle, ['dominio', 'model', 'year', 'type', 'origin'], ['valuation']),
+        procedure: text(raw.procedure),
+        procedureName: text(raw.procedureName),
+        costs: objectWith(raw.costs, [], [
+          'dnrpaRate', 'dgrRate', 'dnrpaAmt', 'dgrAmt', 'formsFixed', 'f12Verif', 'acorTax',
+          'subtotalRegistral', 'honorarioBase', 'complexityFactor', 'honorariosTotal', 'totalGeneral', 'anticipo'
+        ]),
+        checklist: Array.isArray(raw.checklist)
+          ? raw.checklist.filter(isObject).map(item => objectWith(item, ['id', 'name', 'status']))
+          : []
+      };
+    }
+
+    function openImportDialog() {
+      const input = document.getElementById('import-json-file');
+      input.value = '';
+      input.click();
+    }
+
+    // Suma al historial los presupuestos de una copia JSON. Los que ya existen se
+    // reemplazan solo si la copia trae una versión más nueva.
+    async function importDatabaseJSON(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      let parsed;
+      try {
+        parsed = JSON.parse(await file.text());
+      } catch (error) {
+        showToast('El archivo no es una copia válida (JSON dañado).', 'error');
+        return;
+      }
+
+      const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.budgets) ? parsed.budgets : null);
+      if (!list) {
+        showToast('El archivo no tiene presupuestos para importar.', 'error');
+        return;
+      }
+
+      let added = 0;
+      let updated = 0;
+      let unchanged = 0;
+      let invalid = 0;
+      list.forEach(raw => {
+        const budget = sanitizeImportedBudget(raw);
+        if (!budget) {
+          invalid++;
+          return;
+        }
+        const index = budgetDatabase.findIndex(b => b.id === budget.id);
+        if (index < 0) {
+          budgetDatabase.push(budget);
+          added++;
+        } else if ((Date.parse(budget.updatedAt) || 0) > (Date.parse(budgetDatabase[index].updatedAt) || 0)) {
+          budgetDatabase[index] = budget;
+          updated++;
+        } else {
+          unchanged++;
+        }
+      });
+
+      if (added === 0 && updated === 0) {
+        showToast(invalid > 0 && unchanged === 0
+          ? 'Ningún presupuesto del archivo se pudo leer.'
+          : 'No había presupuestos nuevos: ya estaban todos cargados.', invalid > 0 && unchanged === 0 ? 'error' : 'info');
+        return;
+      }
+
+      budgetDatabase.sort((a, b) =>
+        (Date.parse(b.updatedAt) || Date.parse(b.date) || 0) - (Date.parse(a.updatedAt) || Date.parse(a.date) || 0));
+      persistBudgets();
+      renderRecentBudgetsBar();
+      renderHistoryTable();
+      updateBadgeCount();
+
+      const parts = [`${added} nuevo${added === 1 ? '' : 's'}`];
+      if (updated) parts.push(`${updated} actualizado${updated === 1 ? '' : 's'}`);
+      if (unchanged) parts.push(`${unchanged} ya estaba${unchanged === 1 ? '' : 'n'}`);
+      if (invalid) parts.push(`${invalid} no se pudo leer`);
+      showToast(`Copia importada: ${parts.join(', ')}.`, 'success');
+    }
+
+    function openConfigModal(isFirstRun = false) {
+      document.getElementById('config-welcome').classList.toggle('hidden', isFirstRun !== true);
+      document.getElementById('cfg-gestor-name').removeAttribute('aria-invalid');
+      document.getElementById('cfg-gestor-phone').removeAttribute('aria-invalid');
       document.getElementById('cfg-studio-name').value = GESTOR_CONFIG.studioName;
       document.getElementById('cfg-gestor-name').value = GESTOR_CONFIG.gestorName;
       document.getElementById('cfg-gestor-matr').value = GESTOR_CONFIG.matricula;
@@ -1643,6 +1835,24 @@
     }
 
     function saveConfigSettings() {
+      const gestorNameInput = document.getElementById('cfg-gestor-name');
+      const phoneInput = document.getElementById('cfg-gestor-phone');
+      const missing = [];
+      [gestorNameInput, phoneInput].forEach(input => {
+        const empty = !input.value.trim();
+        if (empty) {
+          input.setAttribute('aria-invalid', 'true');
+          missing.push(input === gestorNameInput ? 'tu nombre' : 'tu teléfono');
+        } else {
+          input.removeAttribute('aria-invalid');
+        }
+      });
+      if (missing.length > 0) {
+        showToast(`Completá ${missing.join(' y ')}.`, 'error');
+        (gestorNameInput.value.trim() ? phoneInput : gestorNameInput).focus();
+        return;
+      }
+
       GESTOR_CONFIG.studioName = document.getElementById('cfg-studio-name').value;
       GESTOR_CONFIG.gestorName = document.getElementById('cfg-gestor-name').value;
       GESTOR_CONFIG.matricula = document.getElementById('cfg-gestor-matr').value;
@@ -1728,6 +1938,8 @@
     window.closeConfigModal = closeConfigModal;
     window.saveConfigSettings = saveConfigSettings;
     window.exportDatabaseJSON = exportDatabaseJSON;
+    window.openImportDialog = openImportDialog;
+    window.importDatabaseJSON = importDatabaseJSON;
     window.exportDatabaseCSV = exportDatabaseCSV;
     window.changeHistoryPage = changeHistoryPage;
 
@@ -1811,6 +2023,7 @@
       renderRecentBudgetsBar();
       renderHistoryTable();
       updateBadgeCount();
+      if (!isConfigComplete()) openConfigModal(true);
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./service-worker.js').catch(error => {
           console.warn('No se pudo instalar el Service Worker:', error);

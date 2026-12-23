@@ -124,7 +124,7 @@
             <i class="fa-solid fa-money-bill-wave"></i>
           </div>
           <div class="min-w-0">
-            <p class="text-[10px] sm:text-xs font-medium text-slate-500 uppercase tracking-wider truncate">Total General</p>
+            <p id="kpi-total-label" class="text-[10px] sm:text-xs font-medium text-slate-500 uppercase tracking-wider truncate">Total General</p>
             <h4 id="kpi-total-general" class="text-base sm:text-xl font-extrabold text-emerald-600 truncate">$0</h4>
           </div>
         </div>
@@ -306,6 +306,9 @@
                     <input type="number" id="vehicle-valuation" inputmode="numeric" min="0" placeholder="Ej: 14200000" step="10000" class="w-full pl-7 pr-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none font-bold text-slate-900" oninput="triggerFormUpdate()">
                   </div>
                   <p class="text-[10px] text-slate-400 mt-0.5">Base para cálculo de arancel y sellos DGR.</p>
+                  <p id="valuation-missing-warning" role="status" class="hidden mt-1 text-[11px] font-semibold text-amber-700 flex items-center gap-1">
+                    <i class="fa-solid fa-triangle-exclamation"></i> Sin valuación, el arancel y los sellos dan $0 y el total queda incompleto.
+                  </p>
                   <a href="https://www.dnrpa.gov.ar/portal_dnrpa/valuaciones2.php" target="_blank" rel="noopener noreferrer" class="mt-2 inline-flex items-center gap-2 rounded-lg bg-brand-600 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500">
                     <i class="fa-solid fa-arrow-up-right-from-square"></i>
                     Sacar valuación tabla
@@ -492,10 +495,10 @@
               <div>
                 <div class="flex items-center gap-2">
                   <span class="text-amber-600 text-lg font-black"><i class="fa-solid fa-car-side"></i></span>
-                  <h2 class="text-base font-extrabold tracking-tight text-slate-900 uppercase" id="preview-company-name">GESTORÍA AUTOMOTOR CORRIENTES</h2>
+                  <h2 class="text-base font-extrabold tracking-tight text-slate-900 uppercase" id="preview-company-name">Tu estudio</h2>
                 </div>
-                <p class="text-[11px] text-slate-500 font-medium" id="preview-mandatario-info">Mandatario Nacional del Automotor • Matr. DNRPA Nº 48.912</p>
-                <p class="text-[10px] text-slate-400">Corrientes Capital • Contacto: <span id="preview-phone">3794-000000</span></p>
+                <p class="text-[11px] text-slate-500 font-medium" id="preview-mandatario-info"></p>
+                <p class="text-[10px] text-slate-400" id="preview-contact-line"></p>
               </div>
               <div class="text-right">
                 <span class="text-xs uppercase font-mono font-bold text-slate-400">PRESUPUESTO</span>
@@ -619,6 +622,10 @@
           <button onclick="exportDatabaseJSON()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 flex items-center gap-1.5 transition">
             <i class="fa-solid fa-download"></i> Exportar Copia (JSON)
           </button>
+          <button onclick="openImportDialog()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-upload"></i> Importar Copia (JSON)
+          </button>
+          <input type="file" id="import-json-file" accept="application/json,.json" class="hidden" onchange="importDatabaseJSON(event)">
           <button onclick="switchView('creator')" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-brand-600 hover:bg-brand-500 text-white flex items-center gap-1.5 transition shadow-sm">
             <i class="fa-solid fa-plus"></i> Crear Nuevo
           </button>
@@ -708,7 +715,7 @@
   <!-- Floating Mobile Quick Summary Bar (active on smaller screens) -->
   <aside aria-label="Resumen rápido móvil" id="mobile-summary-bar" class="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 px-3 py-2.5 text-white shadow-2xl flex items-center justify-between gap-2">
     <div class="min-w-0">
-      <span class="text-[10px] uppercase tracking-wider text-slate-400 block font-semibold leading-none mb-0.5">Total Estimado</span>
+      <span id="mobile-total-label" class="text-[10px] uppercase tracking-wider text-slate-400 block font-semibold leading-none mb-0.5">Total Estimado</span>
       <span id="mobile-bottom-total" class="text-base font-extrabold text-emerald-400 leading-tight">$0</span>
     </div>
     <div class="flex items-center gap-2 shrink-0">
@@ -914,33 +921,37 @@
       </div>
 
       <div class="space-y-3 text-xs overflow-y-auto custom-scrollbar py-3 pr-1">
+        <div id="config-welcome" class="hidden p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900">
+          <p class="font-bold text-[13px]">¡Bienvenido! Cargá tus datos para empezar.</p>
+          <p class="mt-0.5">Aparecen en cada presupuesto que imprimas o envíes. Nombre y teléfono son obligatorios; el resto lo podés completar después desde el engranaje.</p>
+        </div>
         <div>
           <label for="cfg-studio-name" class="block font-semibold text-slate-700 mb-1">Nombre Fantasía / Estudio</label>
-          <input type="text" id="cfg-studio-name" value="GESTORÍA AUTOMOTOR CORRIENTES" class="w-full px-3 py-2 border rounded-lg">
+          <input type="text" id="cfg-studio-name" value="" placeholder="EJ: GESTORÍA DEL CENTRO" class="w-full px-3 py-2 border rounded-lg">
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label for="cfg-gestor-name" class="block font-semibold text-slate-700 mb-1">Nombre Gestor / Mandatario</label>
-            <input type="text" id="cfg-gestor-name" value="Dra. María Laura Benítez" class="w-full px-3 py-2 border rounded-lg">
+            <label for="cfg-gestor-name" class="block font-semibold text-slate-700 mb-1">Nombre Gestor / Mandatario *</label>
+            <input type="text" id="cfg-gestor-name" value="" placeholder="EJ: JUAN PÉREZ" autocomplete="name" class="w-full px-3 py-2 border rounded-lg">
           </div>
           <div>
             <label for="cfg-gestor-matr" class="block font-semibold text-slate-700 mb-1">Matrícula DNRPA / Colegio</label>
-            <input type="text" id="cfg-gestor-matr" value="Matr. M.N. 48.912" class="w-full px-3 py-2 border rounded-lg">
+            <input type="text" id="cfg-gestor-matr" value="" placeholder="EJ: MATR. DNRPA Nº 12.345" class="w-full px-3 py-2 border rounded-lg">
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label for="cfg-gestor-phone" class="block font-semibold text-slate-700 mb-1">Teléfono de Contacto</label>
-            <input type="text" id="cfg-gestor-phone" value="3794-223344" class="w-full px-3 py-2 border rounded-lg">
+            <label for="cfg-gestor-phone" class="block font-semibold text-slate-700 mb-1">Teléfono de Contacto *</label>
+            <input type="text" id="cfg-gestor-phone" value="" placeholder="EJ: 3794-123456" inputmode="tel" autocomplete="tel" class="w-full px-3 py-2 border rounded-lg">
           </div>
           <div>
             <label for="cfg-gestor-email" class="block font-semibold text-slate-700 mb-1">Email Profesional</label>
-            <input type="email" id="cfg-gestor-email" value="contacto@gestoriacorrientes.com" class="w-full px-3 py-2 border rounded-lg">
+            <input type="email" id="cfg-gestor-email" value="" placeholder="EJ: CONTACTO@MIESTUDIO.COM" autocomplete="email" class="w-full px-3 py-2 border rounded-lg">
           </div>
         </div>
         <div>
           <label for="cfg-gestor-address" class="block font-semibold text-slate-700 mb-1">Dirección de Estudio / Localidad</label>
-          <input type="text" id="cfg-gestor-address" value="Calle Junín 1420, Corrientes Capital" class="w-full px-3 py-2 border rounded-lg">
+          <input type="text" id="cfg-gestor-address" value="" placeholder="EJ: JUNÍN 1000, CORRIENTES CAPITAL" class="w-full px-3 py-2 border rounded-lg">
         </div>
       </div>
 
