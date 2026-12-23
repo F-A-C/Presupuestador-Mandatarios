@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gestorauto-v12';
+const CACHE_NAME = 'gestorauto-v13';
 const APP_SHELL = [
   './',
   './index.html',
