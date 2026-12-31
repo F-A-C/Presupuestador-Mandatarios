@@ -323,8 +323,8 @@
           : 'Cambiaste los montos solo en este presupuesto.';
       } else {
         status.textContent = unchanged
-          ? 'Montos estimados: revisalos y guardá los tuyos.'
-          : 'Cambiaste los montos estimados solo en este presupuesto.';
+          ? 'Montos iniciales de la app. Si querés otros, cambialos y guardalos.'
+          : 'Cambiaste los montos solo en este presupuesto.';
       }
       saveButton.disabled = Boolean(saved && unchanged);
     }
@@ -374,7 +374,7 @@
     function renderTariffRowBadge(row) {
       const own = Boolean(userTariffs[row.key]);
       const changed = isTariffRowChanged(row);
-      row.badge.textContent = changed ? 'Sin guardar' : (own ? 'Tus montos' : 'Estimado');
+      row.badge.textContent = changed ? 'Sin guardar' : (own ? 'Tus montos' : 'Inicial');
       row.badge.className = `shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full ${changed
         ? 'bg-amber-100 text-amber-800'
         : (own ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600')}`;
@@ -421,7 +421,7 @@
       row.resetButton = document.createElement('button');
       row.resetButton.type = 'button';
       row.resetButton.className = 'mt-2 text-[11px] font-semibold text-brand-600 hover:text-brand-800';
-      row.resetButton.textContent = 'Volver al estimado';
+      row.resetButton.textContent = 'Volver al monto inicial';
       row.resetButton.addEventListener('click', () => {
         const estimated = getEstimatedTariff(row.key);
         TARIFF_FIELDS.forEach(({ id }) => {
