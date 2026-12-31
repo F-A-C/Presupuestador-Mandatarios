@@ -43,7 +43,8 @@
     const STORAGE_KEYS = {
       budgets: 'gestoria_presupuestos_v2',
       config: 'gestoria_config_v2',
-      draft: 'gestoria_borrador_v2'
+      draft: 'gestoria_borrador_v2',
+      tariffs: 'gestoria_montos_v1'
     };
 
     // Antes los datos se guardaban por usuario (`<clave>_<uid>`). Si la clave general
@@ -111,7 +112,8 @@
     const TRAMITES = Array.isArray(window.TRAMITES) ? window.TRAMITES : [];
     const TRAMITES_BY_KEY = Object.fromEntries(TRAMITES.map(tramite => [tramite.key, tramite]));
 
-    // Costos iniciales por perfil. Son estimados: el usuario los ajusta en cada presupuesto.
+    // Costos iniciales por perfil. Son estimados: valen hasta que el usuario guarda los suyos
+    // para ese trámite (ver «Mis montos»), y también se pueden ajustar en cada presupuesto.
     // `porcentual` cobra arancel DNRPA y sellos DGR sobre la valuación.
     const COST_PROFILES = {
       porcentual: { porcentual: true, forms: 38500, f12: 26000, acor: 9500, honorario: 75000 },
@@ -223,16 +225,301 @@
       return 1.0;
     }
 
-    // Carga en el formulario los costos iniciales del trámite elegido.
+    // ---------- Mis montos: valores propios por trámite ----------
+    // userTariffs[key] = { forms, f12, acor, honorario, dgrRate, updatedAt }. Solo están los
+    // trámites que el usuario guardó; el resto usa los estimados de COST_PROFILES.
+    // La alícuota DNRPA no se guarda: depende del origen del vehículo.
+    const TARIFF_FIELDS = [
+      { id: 'forms', label: 'Formularios ($)' },
+      { id: 'f12', label: 'Verificación F-12 ($)' },
+      { id: 'acor', label: 'Impositiva y ACOR ($)' },
+      { id: 'honorario', label: 'Honorario base ($)' },
+      { id: 'dgrRate', label: 'Sellos DGR (%)' }
+    ];
+    let userTariffs = {};
+
+    // Lee montos guardados o importados y descarta lo que no sea válido.
+    function sanitizeTariffs(raw) {
+      const clean = {};
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return clean;
+      Object.entries(raw).forEach(([key, value]) => {
+        if (!Object.prototype.hasOwnProperty.call(TRAMITES_BY_KEY, key)) return;
+        if (!value || typeof value !== 'object') return;
+        const valid = TARIFF_FIELDS.every(({ id }) => typeof value[id] === 'number' &&
+          Number.isFinite(value[id]) && value[id] >= 0 && (id !== 'dgrRate' || value[id] <= 100));
+        if (!valid) return;
+        const entry = { updatedAt: Number.isNaN(Date.parse(value.updatedAt)) ? '' : String(value.updatedAt) };
+        TARIFF_FIELDS.forEach(({ id }) => { entry[id] = value[id]; });
+        clean[key] = entry;
+      });
+      return clean;
+    }
+
+    function loadUserTariffs() {
+      try {
+        userTariffs = sanitizeTariffs(JSON.parse(localStorage.getItem(STORAGE_KEYS.tariffs)));
+      } catch (error) {
+        console.warn('No se pudieron leer los montos guardados:', error);
+      }
+    }
+
+    // Aplica los cambios ({ key: montos } para guardar, { key: null } para volver al estimado)
+    // sobre lo último guardado, por si hay otra pestaña abierta. Devuelve si se pudo guardar.
+    function updateUserTariffs(changes) {
+      loadUserTariffs();
+      const next = { ...userTariffs };
+      const updatedAt = new Date().toISOString();
+      Object.entries(changes).forEach(([key, values]) => {
+        if (values) next[key] = { updatedAt, ...values };
+        else delete next[key];
+      });
+      try {
+        localStorage.setItem(STORAGE_KEYS.tariffs, JSON.stringify(next));
+      } catch (error) {
+        console.error('No se pudieron guardar los montos:', error);
+        showToast('No se pudieron guardar tus montos en este dispositivo.', 'error');
+        return false;
+      }
+      userTariffs = next;
+      return true;
+    }
+
+    function getEstimatedTariff(key) {
+      const { forms, f12, acor, honorario, porcentual } = getCostProfile(key);
+      return { forms, f12, acor, honorario, dgrRate: porcentual ? 1.5 : 0 };
+    }
+
+    // Montos con los que arranca un presupuesto: los del usuario o, si no guardó, los estimados.
+    function getInitialTariff(key) {
+      return userTariffs[key] || getEstimatedTariff(key);
+    }
+
+    function sameTariff(a, b) {
+      return TARIFF_FIELDS.every(({ id }) => a[id] === b[id]);
+    }
+
+    function readFormTariff() {
+      const value = id => Math.max(0, parseFloat(document.getElementById(id).value) || 0);
+      return {
+        forms: value('cost-forms-fixed'),
+        f12: value('cost-f12-verif'),
+        acor: value('cost-acor-tax'),
+        honorario: value('honorario-base'),
+        dgrRate: Math.min(100, value('tax-dgr-rate'))
+      };
+    }
+
+    // Indica de dónde salen los montos del presupuesto que se está editando.
+    function renderTariffStatus() {
+      const status = document.getElementById('tariff-status');
+      const saveButton = document.getElementById('tariff-save-btn');
+      if (!status || !saveButton) return;
+      const key = document.getElementById('procedure-type').value;
+      const saved = userTariffs[key];
+      const unchanged = sameTariff(readFormTariff(), getInitialTariff(key));
+      if (saved) {
+        status.textContent = unchanged
+          ? 'Usando tus montos guardados para este trámite.'
+          : 'Cambiaste los montos solo en este presupuesto.';
+      } else {
+        status.textContent = unchanged
+          ? 'Montos estimados: revisalos y guardá los tuyos.'
+          : 'Cambiaste los montos estimados solo en este presupuesto.';
+      }
+      saveButton.disabled = Boolean(saved && unchanged);
+    }
+
+    function saveCurrentTariff() {
+      const select = document.getElementById('procedure-type');
+      if (!updateUserTariffs({ [select.value]: readFormTariff() })) return;
+      renderTariffStatus();
+      showToast(`Listo: los próximos presupuestos de «${select.selectedOptions[0].text}» salen con estos montos.`, 'success');
+    }
+
+    // Ejecuta un cambio de montos guardados y, si el presupuesto en pantalla es nuevo y nadie
+    // tocó sus montos, lo pone al día. Los presupuestos ya guardados no cambian.
+    function withTariffRefresh(change) {
+      const key = document.getElementById('procedure-type').value;
+      const untouched = sameTariff(readFormTariff(), getInitialTariff(key));
+      const isSavedBudget = budgetDatabase.some(b => b.id === activeBudgetId);
+      const result = change();
+      if (untouched && !isSavedBudget && !sameTariff(readFormTariff(), getInitialTariff(key))) {
+        applyProcedureCosts(key);
+        triggerFormUpdate();
+      }
+      renderTariffStatus();
+      return result;
+    }
+
+    const normalizeSearch = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const formatTariffValue = value => new Intl.NumberFormat('es-AR', { maximumFractionDigits: 4 }).format(value);
+
+    // Acepta 38500, 38.500, 38.500,50 y 1,5 o 1.5. Devuelve null si no es un número válido.
+    function parseTariffValue(text, isPercentage) {
+      let value = text.replace(/[\s$%]/g, '');
+      if (!isPercentage && /^\d{1,3}(\.\d{3})+(,\d+)?$/.test(value)) value = value.replace(/\./g, '');
+      value = value.replace(',', '.');
+      if (!/^\d+(\.\d+)?$/.test(value)) return null;
+      const number = Number(value);
+      return Number.isFinite(number) && (!isPercentage || number <= 100) ? number : null;
+    }
+
+    // Filas abiertas en la ventana «Mis montos»: { key, element, inputs, badge, initial, reset }.
+    let tariffRows = [];
+
+    function isTariffRowChanged(row) {
+      return row.reset || TARIFF_FIELDS.some(({ id }) => row.inputs[id].value !== row.initial[id]);
+    }
+
+    function renderTariffRowBadge(row) {
+      const own = Boolean(userTariffs[row.key]);
+      const changed = isTariffRowChanged(row);
+      row.badge.textContent = changed ? 'Sin guardar' : (own ? 'Tus montos' : 'Estimado');
+      row.badge.className = `shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full ${changed
+        ? 'bg-amber-100 text-amber-800'
+        : (own ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600')}`;
+      row.resetButton.classList.toggle('hidden', !own || row.reset);
+    }
+
+    function buildTariffRow(tramite) {
+      const tariff = getInitialTariff(tramite.key);
+      const row = { key: tramite.key, search: normalizeSearch(tramite.label), inputs: {}, initial: {}, reset: false };
+
+      row.element = document.createElement('section');
+      row.element.className = 'p-3 rounded-xl border border-slate-200 bg-white';
+      const head = document.createElement('div');
+      head.className = 'flex items-start justify-between gap-2';
+      const title = document.createElement('h4');
+      title.className = 'text-xs font-semibold text-slate-800 leading-snug';
+      title.textContent = tramite.label;
+      row.badge = document.createElement('span');
+      head.append(title, row.badge);
+
+      const grid = document.createElement('div');
+      grid.className = 'mt-2 grid grid-cols-2 sm:grid-cols-5 gap-2 items-end';
+      TARIFF_FIELDS.forEach(({ id, label }) => {
+        const field = document.createElement('label');
+        field.className = 'block text-[10px] font-medium text-slate-600';
+        field.textContent = label;
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.inputMode = 'decimal';
+        input.autocomplete = 'off';
+        input.className = 'mt-0.5 w-full py-1.5 px-2 text-sm rounded border border-slate-300 text-slate-800 font-medium';
+        input.value = formatTariffValue(tariff[id]);
+        input.addEventListener('input', () => {
+          row.reset = false;
+          input.removeAttribute('aria-invalid');
+          renderTariffRowBadge(row);
+        });
+        row.inputs[id] = input;
+        row.initial[id] = input.value;
+        field.appendChild(input);
+        grid.appendChild(field);
+      });
+
+      row.resetButton = document.createElement('button');
+      row.resetButton.type = 'button';
+      row.resetButton.className = 'mt-2 text-[11px] font-semibold text-brand-600 hover:text-brand-800';
+      row.resetButton.textContent = 'Volver al estimado';
+      row.resetButton.addEventListener('click', () => {
+        const estimated = getEstimatedTariff(row.key);
+        TARIFF_FIELDS.forEach(({ id }) => {
+          row.inputs[id].value = formatTariffValue(estimated[id]);
+          row.inputs[id].removeAttribute('aria-invalid');
+        });
+        row.reset = true;
+        renderTariffRowBadge(row);
+      });
+
+      row.element.append(head, grid, row.resetButton);
+      renderTariffRowBadge(row);
+      return row;
+    }
+
+    function openTariffsModal() {
+      loadUserTariffs();
+      tariffRows = [...TRAMITES]
+        .sort((x, y) => x.label.localeCompare(y.label, 'es', { sensitivity: 'base' }))
+        .map(buildTariffRow);
+      document.getElementById('tariffs-list').replaceChildren(...tariffRows.map(row => row.element));
+      document.getElementById('tariffs-search').value = '';
+      document.getElementById('tariffs-count').textContent =
+        `${Object.keys(userTariffs).length} de ${TRAMITES.length} trámites con tus montos`;
+      filterTariffRows();
+      const modal = document.getElementById('tariffs-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('tariffs-list').parentElement.scrollTop = 0;
+    }
+
+    function filterTariffRows() {
+      const words = normalizeSearch(document.getElementById('tariffs-search').value).split(/\s+/);
+      let visible = 0;
+      tariffRows.forEach(row => {
+        const matches = words.every(word => row.search.includes(word));
+        row.element.classList.toggle('hidden', !matches);
+        if (matches) visible++;
+      });
+      document.getElementById('tariffs-empty').classList.toggle('hidden', visible > 0);
+    }
+
+    function hideTariffsModal() {
+      const modal = document.getElementById('tariffs-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function closeTariffsModal() {
+      if (tariffRows.some(isTariffRowChanged) &&
+          !window.confirm('Hay montos sin guardar. ¿Cerrar y descartar esos cambios?')) return;
+      hideTariffsModal();
+    }
+
+    function saveTariffsModal() {
+      const changes = {};
+      let firstInvalid = null;
+      tariffRows.filter(isTariffRowChanged).forEach(row => {
+        if (row.reset) {
+          changes[row.key] = null;
+          return;
+        }
+        const values = {};
+        TARIFF_FIELDS.forEach(({ id }) => {
+          values[id] = parseTariffValue(row.inputs[id].value, id === 'dgrRate');
+          if (values[id] === null) {
+            row.inputs[id].setAttribute('aria-invalid', 'true');
+            firstInvalid = firstInvalid || row.inputs[id];
+          }
+        });
+        changes[row.key] = values;
+      });
+      if (firstInvalid) {
+        document.getElementById('tariffs-search').value = '';
+        filterTariffRows();
+        firstInvalid.focus();
+        showToast('Hay un monto que no es válido. Si no se cobra, poné 0.', 'error');
+        return;
+      }
+      const count = Object.keys(changes).length;
+      if (count > 0 && !withTariffRefresh(() => updateUserTariffs(changes))) return;
+      hideTariffsModal();
+      if (count > 0) {
+        showToast(count === 1 ? 'Montos guardados para 1 trámite.' : `Montos guardados para ${count} trámites.`, 'success');
+      }
+    }
+
+    // Carga en el formulario los montos iniciales del trámite elegido.
     function applyProcedureCosts(key) {
       const profile = getCostProfile(key);
+      const tariff = getInitialTariff(key);
       const origin = document.getElementById('vehicle-origin').value;
       document.getElementById('tax-dnrpa-rate').value = profile.porcentual ? getDnrpaRateForOrigin(origin) : 0;
-      document.getElementById('tax-dgr-rate').value = profile.porcentual ? 1.5 : 0;
-      document.getElementById('cost-forms-fixed').value = profile.forms;
-      document.getElementById('cost-f12-verif').value = profile.f12;
-      document.getElementById('cost-acor-tax').value = profile.acor;
-      document.getElementById('honorario-base').value = profile.honorario;
+      document.getElementById('tax-dgr-rate').value = tariff.dgrRate;
+      document.getElementById('cost-forms-fixed').value = tariff.forms;
+      document.getElementById('cost-f12-verif').value = tariff.f12;
+      document.getElementById('cost-acor-tax').value = tariff.acor;
+      document.getElementById('honorario-base').value = tariff.honorario;
     }
 
     // Arma el selector de trámites (y el filtro del historial) en orden alfabético.
@@ -256,6 +543,7 @@
     let budgetDatabase = [];
 
     function loadStoredAppData() {
+      loadUserTariffs();
       try {
         const storedConfig = JSON.parse(localStorage.getItem(STORAGE_KEYS.config));
         if (storedConfig && typeof storedConfig === 'object') {
@@ -885,7 +1173,11 @@
       document.getElementById('vehicle-type').value = '';
       document.getElementById('vehicle-valuation').value = '';
       document.getElementById('budget-status-pill').textContent = 'Borrador';
-      initChecklist(document.getElementById('procedure-type').value);
+      // Los montos vuelven a los del trámite: no se arrastran los del presupuesto anterior.
+      const procedure = document.getElementById('procedure-type').value;
+      applyProcedureCosts(procedure);
+      document.getElementById('honorario-complexity').value = '1.0';
+      initChecklist(procedure);
       recalcAndRender();
       showToast(`Nuevo presupuesto en blanco #${activeBudgetId} iniciado.`, "info");
     }
@@ -1109,6 +1401,7 @@
     }
 
     function recalcAndRender() {
+      renderTariffStatus();
       const clientName = document.getElementById('client-name').value || "Cliente";
       const clientDni = document.getElementById('client-dni').value || "-";
       const clientPhone = document.getElementById('client-phone').value || "-";
@@ -1821,7 +2114,8 @@
     }
 
     function exportDatabaseJSON() {
-      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(budgetDatabase, null, 2));
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(
+        JSON.stringify({ budgets: budgetDatabase, tariffs: userTariffs }, null, 2));
       const downloadAnchor = document.createElement('a');
       downloadAnchor.setAttribute("href", dataStr);
       downloadAnchor.setAttribute("download", `presupuestos_gestoria_${new Date().toISOString().split('T')[0]}.json`);
@@ -2072,8 +2366,24 @@
       input.click();
     }
 
-    // Suma al historial los presupuestos de una copia JSON. Los que ya existen se
-    // reemplazan solo si la copia trae una versión más nueva.
+    // Suma los montos por trámite de una copia. Los que ya existen se reemplazan solo si la
+    // copia trae una versión más nueva. Devuelve cuántos trámites cambiaron.
+    function importTariffs(raw) {
+      loadUserTariffs();
+      const changes = {};
+      Object.entries(sanitizeTariffs(raw)).forEach(([key, tariff]) => {
+        const current = userTariffs[key];
+        if (current && (Date.parse(tariff.updatedAt) || 0) <= (Date.parse(current.updatedAt) || 0)) return;
+        changes[key] = tariff;
+      });
+      const count = Object.keys(changes).length;
+      if (count === 0) return 0;
+      return withTariffRefresh(() => updateUserTariffs(changes)) ? count : 0;
+    }
+
+    // Suma al historial los presupuestos de una copia JSON (y los montos por trámite, si
+    // los trae). Los presupuestos que ya existen se reemplazan solo si la copia trae una
+    // versión más nueva. Las copias anteriores a la v19 son solo la lista de presupuestos.
     async function importDatabaseJSON(event) {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
@@ -2114,7 +2424,14 @@
         }
       });
 
+      const importedTariffs = importTariffs(parsed.tariffs);
+      const tariffsText = `montos de ${importedTariffs} trámite${importedTariffs === 1 ? '' : 's'}`;
+
       if (added === 0 && updated === 0) {
+        if (importedTariffs > 0) {
+          showToast(`Copia importada: ${tariffsText}. No había presupuestos nuevos.`, 'success');
+          return;
+        }
         showToast(invalid > 0 && unchanged === 0
           ? 'Ningún presupuesto del archivo se pudo leer.'
           : 'No había presupuestos nuevos: ya estaban todos cargados.', invalid > 0 && unchanged === 0 ? 'error' : 'info');
@@ -2132,6 +2449,7 @@
       if (updated) parts.push(`${updated} actualizado${updated === 1 ? '' : 's'}`);
       if (unchanged) parts.push(`${unchanged} ya estaba${unchanged === 1 ? '' : 'n'}`);
       if (invalid) parts.push(`${invalid} no se pudo leer`);
+      if (importedTariffs) parts.push(tariffsText);
       showToast(`Copia importada: ${parts.join(', ')}.`, 'success');
     }
 
@@ -2233,6 +2551,11 @@
     window.onProvinceChange = onProvinceChange;
     window.onLocalityChange = onLocalityChange;
     window.resetTariffsToDefault = resetTariffsToDefault;
+    window.saveCurrentTariff = saveCurrentTariff;
+    window.openTariffsModal = openTariffsModal;
+    window.closeTariffsModal = closeTariffsModal;
+    window.saveTariffsModal = saveTariffsModal;
+    window.filterTariffRows = filterTariffRows;
     window.recalcAndRender = recalcAndRender;
     window.triggerFormUpdate = triggerFormUpdate;
     window.openDocExportModal = openDocExportModal;
@@ -2336,6 +2659,7 @@
       loadStoredAppData();
       populateVehicleYearOptions();
       initChecklist("transferencia");
+      applyProcedureCosts("transferencia"); // si hay un borrador, sus montos los reemplazan
       loadLocalities(
         document.getElementById('client-province').value,
         document.getElementById('client-city').value
@@ -2372,10 +2696,14 @@
     // Cerrar el modal abierto con Escape.
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
-      const open = ['quick-view-modal', 'doc-export-modal', 'config-modal', 'install-modal']
+      const open = ['quick-view-modal', 'doc-export-modal', 'config-modal', 'install-modal', 'tariffs-modal']
         .map(id => document.getElementById(id))
         .find(el => el && !el.classList.contains('hidden'));
       if (!open) return;
+      if (open.id === 'tariffs-modal') {
+        closeTariffsModal(); // pregunta antes de descartar cambios
+        return;
+      }
       open.classList.add('hidden');
       open.classList.remove('flex');
     });
