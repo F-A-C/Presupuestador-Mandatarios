@@ -2,13 +2,14 @@
 
 ## Almacenamiento
 
-Los presupuestos, la configuración del mandatario y el borrador en curso se
-guardan solo en el navegador (`localStorage`). No hay inicio de sesión ni
+Los presupuestos, la configuración del mandatario, los montos por trámite y el
+borrador en curso se guardan solo en el navegador (`localStorage`). No hay inicio de sesión ni
 sincronización en la nube: los datos quedan en cada dispositivo y se pierden si se
 borran los datos del navegador. Para respaldarlos, usá la exportación a CSV o JSON
 del historial. La copia JSON se puede volver a cargar con «Importar Copia (JSON)»,
 por ejemplo para pasar los presupuestos a otro dispositivo: se suman los que no
-estaban y se actualizan los que en la copia tienen una versión más nueva.
+estaban y se actualizan los que en la copia tienen una versión más nueva. La copia
+JSON también lleva los montos por trámite; el CSV, no.
 
 ## Datos del mandatario
 
@@ -33,8 +34,9 @@ bajo «CABA», se muestran esos registros para cualquiera de sus localidades.
 
 La lista de trámites está en `tramites.js`, tomada de «Iniciar Trámite Online»
 del DNRPA. Cada trámite tiene un perfil de costos iniciales (`COST_PROFILES` en
-`app.js`) y uno de documentación (`DOC_PROFILES`). El selector los muestra en orden alfabético. Los montos son estimados y se
-editan en cada presupuesto. No cambies el `key` de un trámite existente: lo usan
+`app.js`) y uno de documentación (`DOC_PROFILES`). El selector los muestra en orden alfabético. Los montos son estimados:
+el usuario puede guardar los suyos para cada trámite («Guardar como mis montos» o
+«Ver todos los trámites») y también editarlos en cada presupuesto. No cambies el `key` de un trámite existente: lo usan
 los presupuestos guardados.
 
 ## Estilos (Tailwind)

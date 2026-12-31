@@ -365,6 +365,13 @@
                 <i class="fa-solid fa-rotate-left"></i> Restablecer valores
               </button>
             </div>
+            <div class="px-5 py-3 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <p id="tariff-status" role="status" class="text-xs text-slate-600"></p>
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button id="tariff-save-btn" type="button" onclick="saveCurrentTariff()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-brand-600 hover:bg-brand-500 text-white disabled:opacity-40 transition">Guardar como mis montos</button>
+                <button type="button" onclick="openTariffsModal()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition">Ver todos los trámites</button>
+              </div>
+            </div>
             <div class="p-5 space-y-4">
               
               <!-- Subsección Registral y Provincial -->
@@ -917,6 +924,31 @@
         </div>
       </div>
 
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: MIS MONTOS POR TRÁMITE ==================== -->
+  <div id="tariffs-modal" role="dialog" aria-modal="true" aria-labelledby="tariffs-title" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col p-4 sm:p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between shrink-0">
+        <h3 id="tariffs-title" class="font-bold text-sm sm:text-base text-slate-900">Mis montos por trámite</h3>
+        <button type="button" onclick="closeTariffsModal()" aria-label="Cerrar" class="text-slate-400 hover:text-slate-600 p-1">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-600 shrink-0">La app trae los mismos montos iniciales para todos. Si cambiás alguno, tus presupuestos nuevos salen con el tuyo, solo en este dispositivo. Los presupuestos ya guardados no cambian. La alícuota DNRPA no está acá: sale del origen del vehículo.</p>
+      <div class="py-3 border-b border-slate-200 shrink-0 space-y-1">
+        <input type="search" id="tariffs-search" aria-label="Buscar trámite" placeholder="Buscar trámite" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300" oninput="filterTariffRows()">
+        <p id="tariffs-count" class="text-[11px] font-semibold text-slate-500"></p>
+      </div>
+      <div class="overflow-y-auto custom-scrollbar py-3 pr-1 flex-1">
+        <div id="tariffs-list" class="space-y-2"></div>
+        <p id="tariffs-empty" class="hidden py-8 text-center text-sm text-slate-400">No hay trámites con ese nombre.</p>
+      </div>
+      <div class="pt-3 border-t border-slate-200 flex justify-end gap-2 shrink-0">
+        <button type="button" onclick="closeTariffsModal()" class="px-4 py-2 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">Cancelar</button>
+        <button type="button" onclick="saveTariffsModal()" class="px-4 py-2 text-xs font-semibold rounded-lg bg-brand-600 hover:bg-brand-500 text-white">Guardar montos</button>
+      </div>
     </div>
   </div>
 

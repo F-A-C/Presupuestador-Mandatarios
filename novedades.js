@@ -9,6 +9,17 @@
 // JavaScript simple (sin import/export).
 self.APP_RELEASES = [
   {
+    version: 19,
+    date: '30/12/2026',
+    title: 'Tus montos por trámite',
+    items: [
+      'La app trae los mismos montos iniciales para todos, y ahora cada uno puede guardar los suyos: ajustalos en el presupuesto y tocá «Guardar como mis montos». Los próximos presupuestos de ese trámite salen con esos valores.',
+      'En «Ver todos los trámites» cargás los montos de todos desde una sola pantalla, con buscador.',
+      'Al iniciar un presupuesto nuevo, los montos y el factor de complejidad vuelven a los del trámite, en lugar de quedar los del presupuesto anterior.',
+      'La copia JSON del historial también incluye tus montos, para pasarlos a otro dispositivo.'
+    ]
+  },
+  {
     version: 18,
     date: '23/12/2026',
     title: 'Trámites en orden alfabético',
