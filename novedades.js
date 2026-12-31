@@ -9,6 +9,14 @@
 // JavaScript simple (sin import/export).
 self.APP_RELEASES = [
   {
+    version: 20,
+    date: '30/12/2026',
+    title: 'Registro seccional para todas las localidades',
+    items: [
+      'Si tu localidad no tiene un registro seccional publicado, como 9 de Julio (Corrientes), ahora podés elegir entre los demás registros de la provincia. La app te avisa que son de otras localidades: confirmá cuál corresponde.'
+    ]
+  },
+  {
     version: 19,
     date: '30/12/2026',
     title: 'Tus montos por trámite',
