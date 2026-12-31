@@ -30,6 +30,9 @@ el directorio público de la DNRPA. La fuente y la fecha de consulta están
 incluidas en `registros-seccionales.json`; el archivo también se guarda en la
 caché offline de la aplicación. En CABA, donde el directorio agrupa las oficinas
 bajo «CABA», se muestran esos registros para cualquiera de sus localidades.
+Si ningún registro figura con el nombre de la localidad, se ofrecen todos los de la
+provincia con un aviso; la app no sugiere cuál corresponde por jurisdicción.
+
 ## Trámites
 
 La lista de trámites está en `tramites.js`, tomada de «Iniciar Trámite Online»

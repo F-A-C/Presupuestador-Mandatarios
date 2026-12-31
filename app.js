@@ -854,16 +854,38 @@
         .sort((a, b) => a.name.localeCompare(b.name, 'es'));
     }
 
+    // Muchas localidades no tienen un registro con su nombre en el directorio de la
+    // DNRPA: para esos casos se ofrecen todos los de la provincia.
+    function getProvinceSeccionales(province) {
+      if (!province || !Array.isArray(registryDirectory)) return [];
+      const normalizedProvince = normalizeDirectoryText(province);
+      return registryDirectory
+        .filter(office => normalizeDirectoryText(office.province) === normalizedProvince)
+        .sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true }));
+    }
+
+    function seccionalLabel(office) {
+      const hasLocality = normalizeDirectoryText(office.name)
+        .includes(normalizeDirectoryText(office.locality));
+      return hasLocality ? office.name : `${office.name} (${office.locality})`;
+    }
+
     function renderSeccionalOptions(province, locality, selectedSeccional = '') {
       const select = document.getElementById('client-seccional');
-      const offices = getLocalSeccionales(province, locality);
+      const localOffices = getLocalSeccionales(province, locality);
+      const fromProvince = Boolean(province && locality && !localOffices.length);
+      const offices = fromProvince ? getProvinceSeccionales(province) : localOffices;
       select.replaceChildren();
 
       const placeholder = document.createElement('option');
       placeholder.value = '';
-      placeholder.textContent = !locality || offices.length
-        ? 'Seleccionar registro'
-        : 'No hay registros publicados para esta localidad';
+      if (fromProvince && !offices.length) {
+        placeholder.textContent = 'No se pudo cargar la lista de registros';
+      } else {
+        placeholder.textContent = fromProvince
+          ? 'Elegir otro registro de la provincia'
+          : 'Seleccionar registro';
+      }
       select.appendChild(placeholder);
 
       const selectedMatch = offices.find(
@@ -876,12 +898,25 @@
         select.appendChild(savedOption);
       }
 
+      let optionsParent = select;
+      if (fromProvince && offices.length) {
+        optionsParent = document.createElement('optgroup');
+        optionsParent.label = `Otros registros de ${province}`;
+        select.appendChild(optionsParent);
+      }
       offices.forEach(office => {
         const option = document.createElement('option');
         option.value = office.name;
-        option.textContent = office.name;
-        select.appendChild(option);
+        option.textContent = fromProvince ? seccionalLabel(office) : office.name;
+        optionsParent.appendChild(option);
       });
+
+      const hint = document.getElementById('client-seccional-hint');
+      const showHint = fromProvince && offices.length > 0;
+      hint.textContent = showHint
+        ? `No encontramos un registro publicado con el nombre «${locality}». Estos son los demás de la provincia: confirmá cuál corresponde.`
+        : '';
+      hint.classList.toggle('hidden', !showHint);
 
       select.value = selectedMatch?.name || selectedSeccional || '';
       select.disabled = !province || !locality;
